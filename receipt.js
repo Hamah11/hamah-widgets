@@ -457,7 +457,7 @@
         if (tmM) {
           var tmD = new Date(Date.UTC(+tmM[1], +tmM[2] - 1, +tmM[3], +tmM[4], +tmM[5], +tmM[6]) + 3 * 3600e3), tmH = tmD.getUTCHours();
           var tp = function (n) { return (n < 10 ? '0' : '') + n; };
-          tmE.textContent = tmD.getUTCFullYear() + '-' + tp(tmD.getUTCMonth() + 1) + '-' + tp(tmD.getUTCDate()) + ' ' + (tmH % 12 || 12) + ':' + tp(tmD.getUTCMinutes()) + ':' + tp(tmD.getUTCSeconds()) + ' ' + (tmH < 12 ? '\u0635' : '\u0645');
+          tmE.textContent = tmD.getUTCFullYear() + '-' + tp(tmD.getUTCMonth() + 1) + '-' + tp(tmD.getUTCDate()) + ' ' + (tmH % 12 || 12) + ':' + tp(tmD.getUTCMinutes()) + ' ' + (tmH < 12 ? '\u0635' : '\u0645');
         }
         if (tr.querySelector('.hmr-rbtn,.hmr-wait')) return;
         var a = null, as = tr.querySelectorAll('a');
