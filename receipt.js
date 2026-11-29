@@ -452,6 +452,13 @@
         var st = tr.querySelector('td.order-status');
         if (st && (st.textContent || '').trim() === 'تم التوصيل') st.textContent = 'تم التبرع';
         if (st) { st.classList.remove('hmr-st-ok', 'hmr-st-wait'); st.classList.add((st.textContent || '').trim() === 'تم التبرع' ? 'hmr-st-ok' : 'hmr-st-wait'); }
+        /* 12 ساعة بتوقيت السعودية: زد تعرض created_at بتوقيت غرينتش 24 ساعة، نحوّل النص فقط */
+        var tmE = tr.querySelector('td.order-date time'), tmM = tmE && (tmE.textContent || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/);
+        if (tmM) {
+          var tmD = new Date(Date.UTC(+tmM[1], +tmM[2] - 1, +tmM[3], +tmM[4], +tmM[5], +tmM[6]) + 3 * 3600e3), tmH = tmD.getUTCHours();
+          var tp = function (n) { return (n < 10 ? '0' : '') + n; };
+          tmE.textContent = tmD.getUTCFullYear() + '-' + tp(tmD.getUTCMonth() + 1) + '-' + tp(tmD.getUTCDate()) + ' ' + (tmH % 12 || 12) + ':' + tp(tmD.getUTCMinutes()) + ':' + tp(tmD.getUTCSeconds()) + ' ' + (tmH < 12 ? '\u0635' : '\u0645');
+        }
         if (tr.querySelector('.hmr-rbtn,.hmr-wait')) return;
         var a = null, as = tr.querySelectorAll('a');
         for (var i = 0; i < as.length; i++) if (/\/invoice/.test(as[i].getAttribute('href') || '')) { a = as[i]; break; }
