@@ -664,6 +664,24 @@
 })();
 
 /* ============================================================
+   إخفاء «العناوين» نهائياً (متجر تبرعات لا يحتاج عناوين):
+   1) إخفاء الرابط في القائمة والجوال وصفحة الحساب
+   2) تحويل صفحة /account-addresses إلى /account-orders
+   الإيقاف السريع: احذف هذا الجزء كاملاً.
+   ============================================================ */
+(function(){
+  try {
+    var pa = location.pathname;
+    if (/^\/(?:[a-z]{2}\/)?account-addresses(\/|$)/.test(pa)) { location.replace('/account-orders'); return; }
+    if (document.getElementById('hm-noaddr-css')) return;
+    var st = document.createElement('style');
+    st.id = 'hm-noaddr-css';
+    st.appendChild(document.createTextNode('.sp-myaccount-nav-link--edit-address, a[href*="account-addresses"] { display: none !important; } ul.nt_mb_menu > li.menu-item:has(> a[href*="account-addresses"]), ul.pa.pe_none > li:has(> a[href*="account-addresses"]) { display: none !important; }'));
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+})();
+
+/* ============================================================
    HM-RECEIPT-LOADER — يحمّل receipt.js («تحميل الإيصال» + صفحة التحقق + «طلباتي وإيصالاتي») من نفس رقم الـcommit
    يعمل فقط في صفحات الفاتورة والشكر وطلباتي، أو مع #receipt=
    الإيقاف السريع: RECEIPT_ON=0 في شيت «إيصالات هامة»، أو احذف هذا الجزء.
