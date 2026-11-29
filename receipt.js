@@ -280,6 +280,7 @@
       '.hmr-ov{position:fixed;inset:0;z-index:2147483100;background:rgba(18,103,98,.55);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl}',
       '.hmr-sh{background:#fff;border-radius:20px;padding:14px;width:100%;max-width:440px;max-height:calc(100vh - 28px);overflow:auto;font-family:inherit;text-align:center}',
       '.hmr-x{width:34px;height:34px;border-radius:50%;border:0;background:#F2F5F4;color:' + INK2 + ';font-size:18px;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;margin:0 auto 10px 0}',
+      '.hmr-ov .hmr-sh button.hmr-x{box-sizing:border-box!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;border-radius:50%!important;aspect-ratio:1/1!important;flex:0 0 auto!important}',
       '.hmr-sh img{display:block;width:100%;border-radius:12px;border:1px solid ' + LINE + '}',
       '.hmr-row{display:flex;gap:10px;margin-top:12px}.hmr-row .hmr-btn{height:46px;font-size:16px}',
       '.hmr-note{margin:10px 0 0;font-size:14px;color:' + INK2 + '}',
