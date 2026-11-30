@@ -25,6 +25,33 @@
     reviewsLink: '',                  // فارغ = لا يظهر زر «المزيد من التقييمات» (الصندوق يبقى ظاهراً دائماً)
     reviewsPerWeek: 12,
     reviewsAutoMs: 4000,
+    /* --- التقييمات المعتمدة من لوحة زد تظهر تلقائيا أول الصندوق (02e) --- */
+    reviewsLive: true,                // false = إيقاف القراءة من زد (يبقى الصندوق بآراء القالب فقط)
+    reviewsApi: '/api/v1/reviews/products/{id}/page/1',   // رابط عام بلا مفتاح، الصفحة 1 لكل فرصة
+    reviewsProductsApi: '/api/v1/products',                // قائمة الفرص (للاسم والرابط)
+    reviewProducts: [                 // احتياط: فرص الجمعية، تدمج مع قائمة المتجر بلا تكرار (الاسم والرابط من المتجر نفسه)
+      { id: '62678171-3eb3-4e05-a6cc-d8a3c3b77168', slug: 'iftar-haram', name: 'فط\u0651ر صائم\u064Bا بالحرم' },
+      { id: 'a14be9ee-2fec-4421-a429-e1e25f7a979b', slug: 'three-goods', name: 'ثلاثية الإحسان لضيوف الرحمن' },
+      { id: '5fe539cf-adaa-4ccc-bec1-9ca744e6bede', slug: 'water-pilgrims', name: 'اسق\u0650 ضيوف الرحمن' },
+      { id: '5988b9d4-f3fc-4918-8ddb-7b79aa7ccd6c', slug: 'umrah-badal-share', name: 'عمرة البدل' },
+      { id: '0eeb6759-0720-423a-b050-f510667945da', slug: 'water-cooler', name: 'بر\u0651ادة الجمعة' },
+      { id: 'ee1406d3-6af2-4295-9517-b44bf21d0cb9', slug: 'wheelchair', name: 'توفير عربة لضيوف الرحمن' },
+      { id: '998953ed-47d4-4bb6-b80b-c9708510c09d', slug: 'mushaf', name: 'ور\u0650\u0651ث مصحف\u064Bا باسمك' },
+      { id: 'aff7738a-1b15-4899-b507-b49a37c15864', slug: 'umrah', name: 'كفالة معتمر | ساهم في خدمة ضيوف الرحمن' }
+    ],
+    reviewsMinStars: 1,               // أقل نجوم تظهر (1 = كل التقييمات المعتمدة تظهر)
+    reviewsMax: 12,                   // أقصى عدد للتقييمات الحقيقية فقط
+    reviewsCacheMin: 10,              // مدة الحفظ في المتصفح (دقائق) قبل إعادة الجلب
+    reviewsStaleMaxMin: 60,           // أقدم محفوظ يعرض عند فشل الجلب (دقائق)
+    reviewsTimeoutMs: 6000,
+    reviewsTextMax: 220,
+    reviewsKeepEthar: true,           // آراء القالب اليدوية تبقى بعد التقييمات الحقيقية
+    reviewsShowDate: false,           // true = يظهر تاريخ التقييم (الآراء اليدوية بلا تاريخ)
+    reviewsShowProject: true,         // سطر «في مشروع …»
+    reviewsKey: 'hamah_reviews_v1',   // مفتاح الحفظ في المتصفح (خاص بهامة)
+    starsColor: '#F5B301',            // hex من 6 خانات، وإلا الذهبي
+    reviewsFilter: false,             // false = لا حجب لأي تقييم معتمد بسبب نصه. true = يُفعّل حجب الروابط والبريد والجوال وقائمة reviewsBlock (الكود موجود)
+    reviewsBlock: [],                 // كلمات ممنوعة (تعمل فقط مع reviewsFilter:true)، مقارنة بالكلمة الكاملة بعد التطبيع. لا تضع كلمة قد تكون اسم عائلة
     /* مصدر التقييمات من قسم «آراء العملاء» في قالب إيثار (تُعبّأ من لوحة زد).
        المحدّدات مأخوذة من صفحة hamh.sa الحيّة. اتركها فارغة لتعطيل هذا المصدر. */
     ethar: {
@@ -70,7 +97,7 @@
 
   /* ===================== CSS ===================== */
   var css = '\
-.hm-reviews{--hm-main:'+CFG.color+';--hm-star:#f5b301;font-family:'+CFG.font+';padding:48px 16px;background:#fff;overflow:hidden;direction:rtl}\
+.hm-reviews{--hm-main:'+CFG.color+';--hm-star:'+(/^#[0-9a-fA-F]{6}$/.test(CFG.starsColor)?CFG.starsColor:'#F5B301')+';font-family:'+CFG.font+';padding:48px 16px;background:#fff;overflow:hidden;direction:rtl}\
 .hm-reviews *,.hm-live *,.hm-toast *{box-sizing:border-box}\
 .hm-reviews h2{text-align:center;color:var(--hm-main);font-size:28px;margin:0 0 32px;font-weight:700}\
 .hm-track-wrap{max-width:1240px;margin:0 auto;position:relative;overflow:hidden;padding:8px 8px 24px}\
@@ -82,6 +109,7 @@
 .hm-quote{color:var(--hm-main);font-size:40px;line-height:.6;font-family:Georgia,serif;transform:scaleX(-1)}\
 .hm-text{color:#333;font-size:15px;line-height:1.8;flex:1;font-style:italic}\
 .hm-who{display:flex;align-items:center;gap:10px;margin-top:16px}\
+.hm-proj{font-size:13px;line-height:1.6;color:#555;margin-top:12px}.hm-proj a{color:#2f3e46;font-weight:700;text-decoration:underline}\
 .hm-avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:700;overflow:hidden;flex:0 0 44px}.hm-avatar img{width:100%;height:100%;object-fit:cover;display:block}\
 .hm-name{font-weight:700;color:#333;font-size:15px}.hm-date{color:#777;font-size:12px;margin-right:auto}\
 .hm-dots{display:flex;justify-content:center;gap:10px;margin:28px 0 24px}\
@@ -133,8 +161,170 @@
     var bg = AV_COLORS[sum % AV_COLORS.length];
     return '<span class="hm-avatar" style="background:'+bg+'">'+(first ? esc(first) : '🤲')+'</span>';
   }
+  /* ---- التقييمات المعتمدة من لوحة زد (02e): قراءة، تنظيف، حجب، حفظ ---- */
+  var HM_INV = /[\u00AD\u034F\u061Cᅟᅠ\u17B4\u17B5\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206Fㅤ\uFEFFﾠ]/g;
+  var HM_STARS_FALLBACK = '#F5B301';
+  function hmNum(v, d){ v = Number(v); return isFinite(v) && v > 0 ? v : d; }
+  function hmIsArr(a){ return Object.prototype.toString.call(a) === '[object Array]'; }
+  function hmClean(s){
+    return String(s == null ? '' : s).replace(HM_INV, '').replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  }
+  function hmDigits(s){
+    return s.replace(/[٠-٩]/g, function(c){ return String(c.charCodeAt(0) - 0x660); })
+            .replace(/[۰-۹]/g, function(c){ return String(c.charCodeAt(0) - 0x6F0); })
+            .replace(/[０-９]/g, function(c){ return String(c.charCodeAt(0) - 0xFF10); });
+  }
+  /* توحيد الكتابة: حذف التشكيل والتطويل، توحيد الهمزات والياء والتاء المربوطة */
+  function hmNorm(s){
+    return hmDigits(String(s)).toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ]/g, '')
+      .replace(/[آأإٱ]/g, 'ا')
+      .replace(/[ىئی]/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و')
+      .replace(/ک/g, 'ك');
+  }
+  function hmWords(s){ return hmNorm(s).split(/[^a-z0-9ء-يٱ-ۓ]+/).filter(function(w){ return w; }); }
+  var HM_BLOCK = null;
+  function hmHasBlocked(s){
+    if (!HM_BLOCK){
+      HM_BLOCK = {};
+      (hmIsArr(CFG.reviewsBlock) ? CFG.reviewsBlock : []).forEach(function(w){ var k = hmNorm(hmClean(w)); if (k) HM_BLOCK[k] = 1; });
+    }
+    return hmWords(s).some(function(w){ return HM_BLOCK[w] === 1; });
+  }
+  /* الاسم: أول كلمة فقط، وإلا «فاعل خير» (ترجع '') */
+  function hmName(raw){
+    var s = hmClean(raw); if (!s) return '';
+    var n = hmNorm(s);
+    if (/[0-9@.:\/\\]/.test(n) || n.indexOf('عميل') > -1) return '';
+    if (CFG.reviewsFilter && hmHasBlocked(s)) return '';
+    var w = s.split(' '), w0 = hmNorm(w[0]);
+    var out = (w.length > 1 && (w0 === 'ام' || w0 === 'ابو' || w0 === 'عبد')) ? w[0] + ' ' + w[1] : w[0];
+    if (out.length > 20) return '';
+    if (!/^[ء-غف-ي\u064B-\u065Fـٱ-ۓA-Za-z \-']+$/.test(out)) return '';
+    return out;
+  }
+  /* النص: يرجع '' (احذف التقييم كله) إن فيه رابط أو بريد أو جوال أو كلمة ممنوعة */
+  function hmText(raw){
+    var s = hmClean(raw); if (!s) return '';
+    if (CFG.reviewsFilter){          /* حجب اختياري: مطفأ افتراضياً بقرار صاحب المتجر */
+      var d = hmDigits(s), n = hmNorm(s);
+      if (/(?:\d[\s\-.,()\/،٫٬_+]*){9,}/.test(d)) return '';
+      if (/[@＠]/.test(s)) return '';
+      if (/(https?:|ftp:|www\.|\/\/|\bwa\.me|\bt\.me|[a-z0-9\-]{2,}\.[a-z]{2,}\b)/i.test(n)) return '';
+      if (hmHasBlocked(s)) return '';
+    }
+    var max = hmNum(CFG.reviewsTextMax, 220);
+    if (s.length > max){
+      var cut = s.slice(0, max);
+      if (/[\uD800-\uDBFF]$/.test(cut)) cut = cut.slice(0, -1);
+      var sp = cut.lastIndexOf(' '); if (sp > max * 0.6) cut = cut.slice(0, sp);
+      s = cut.replace(/[\s.,،؛:!؟?\-]+$/, '') + '…';
+    }
+    return s;
+  }
+  /* تنظيف عنصر مضغوط {n,s,x,d,t,pn,ps} (يستعمل للرد الجديد وللمحفوظ في المتصفح معا) */
+  function hmItem(o){
+    if (!o || typeof o !== 'object') return null;
+    var s = Math.round(Number(o.s));
+    if (!(s >= 1 && s <= 5) || s < hmNum(CFG.reviewsMinStars, 1)) return null;
+    var x = hmText(o.x); if (!x) return null;
+    var pnFull = hmClean(o.pn), pn = hmClean(pnFull.split(/\s+-\s+|\s*\|\s*/)[0]) || pnFull; pn = pn.slice(0, 60);
+    var ps = String(o.ps == null ? '' : o.ps);
+    if (!/^[A-Za-z0-9_\-\u0600-\u06FF]{1,100}$/.test(ps)) ps = '';
+    var t = Number(o.t);
+    return { n: hmName(o.n), s: s, x: x, d: /^\d{4}-\d{2}-\d{2}$/.test(String(o.d)) ? String(o.d) : '', t: isFinite(t) ? t : 0, pn: pn, ps: pn ? ps : '' };
+  }
+  function hmList(arr){
+    var out = [];
+    arr.forEach(function(o){ var c = hmItem(o); if (c) out.push(c); });
+    out.sort(function(a, b){ return b.t - a.t; });
+    return out.slice(0, hmNum(CFG.reviewsMax, 12));
+  }
+  /* المحفوظ في المتصفح */
+  function hmCacheRead(){
+    try {
+      var j = JSON.parse(localStorage.getItem(CFG.reviewsKey));
+      if (!j || j.v !== 1 || typeof j.t !== 'number' || !isFinite(j.t) || !hmIsArr(j.items)) return null;
+      var now = Date.now(); if (j.t > now) return null;        /* وقت مستقبلي = كأنه غير موجود */
+      return { age: (now - j.t) / 60000, items: hmList(j.items) };
+    } catch (e) { return null; }
+  }
+  function hmCacheWrite(items){
+    try { localStorage.setItem(CFG.reviewsKey, JSON.stringify({ v: 1, t: Date.now(), items: items })); } catch (e) {}
+  }
+  function hmGet(url, ms, cb){
+    var done = false, x;
+    function fin(ok, j){ if (done) return; done = true; cb(ok, j); }
+    try {
+      x = new XMLHttpRequest(); x.open('GET', url, true); x.timeout = ms;
+      x.onload = function(){ if (x.status !== 200) return fin(false); var j; try { j = JSON.parse(x.responseText); } catch (e) { return fin(false); } fin(true, j); };
+      x.onerror = x.ontimeout = x.onabort = function(){ fin(false); };
+      x.send();
+      setTimeout(function(){ if (!done){ fin(false); try { x.abort(); } catch (e) {} } }, ms + 500);
+    } catch (e) { fin(false); }
+  }
+  function hmParse(j, prod, seen){
+    var list = j && j.data && j.data.reviews && j.data.reviews.data;
+    if (!hmIsArr(list) || (j.status && j.status !== 'success')) return null;
+    var out = [], now = Date.now();
+    list.forEach(function(r){
+      if (!r || r.status !== 'approved') return;
+      var key = r.id == null ? '' : String(r.id); if (key){ if (seen[key]) return; seen[key] = 1; }
+      var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(r.created_at || ''));
+      var t = m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4] || 0, +m[5] || 0, +m[6] || 0).getTime() : 0;
+      if (t > now + 86400000) return;
+      var named = r.is_anonymous === false || r.is_anonymous === 0;   /* المجهول يظهر «فاعل خير» دائما */
+      var c = hmItem({ n: named && r.customer ? r.customer.name : '', s: r.rating, x: r.comment, d: m ? m[1] + '-' + m[2] + '-' + m[3] : '', t: t, pn: prod.name, ps: prod.slug });
+      if (c) out.push(c);
+    });
+    return out;
+  }
+  function hmFetchLive(cb){
+    var ms = hmNum(CFG.reviewsTimeoutMs, 6000), allOk = true, prods = {}, order = [];
+    function add(p){
+      if (!p || !/^[0-9a-f\-]{36}$/i.test(String(p.id)) || prods[p.id]) return;
+      prods[p.id] = { id: p.id, name: p.name || '', slug: p.slug || '' }; order.push(p.id);
+    }
+    var home = {};
+    try { [].forEach.call(document.querySelectorAll('a[href*="/products/"]'), function(a){ var m = /\/products\/([^\/?#]+)/.exec(a.getAttribute('href') || ''); if (m){ try { home[decodeURIComponent(m[1])] = 1; } catch (e) {} } }); } catch (e) {}
+    hmGet(CFG.reviewsProductsApi, ms, function(ok, j){
+      var arr = ok && j && j.data && j.data.products && j.data.products.data;
+      if (hmIsArr(arr)){
+        /* نجح طلب المنتجات: نطلب فقط الفرص التي فيها تقييمات (rating.total_count > 0) */
+        var good = arr.filter(function(p){
+          if (!p || p.is_draft) return false;
+          var tc = p.rating && p.rating.total_count;
+          return typeof tc === 'number' || (typeof tc === 'string' && tc !== '') ? Number(tc) > 0 : true;   /* شكل غير معروف: نطلبه احتياطاً */
+        });
+        good.filter(function(p){ return home[p.slug]; }).forEach(add);
+        good.filter(function(p){ return !home[p.slug]; }).forEach(add);
+        if (!order.length){ hmCacheWrite([]); return cb({ items: [], ok: true }); }   /* لا تقييمات: بلا طلبات أخرى، ونحفظ [] */
+      } else {
+        allOk = false;                                                                 /* فشل/شكل غير متوقع: الاحتياط reviewProducts ولا حفظ */
+        (hmIsArr(CFG.reviewProducts) ? CFG.reviewProducts : []).forEach(function(p){ add(typeof p === 'string' ? { id: p } : p); });
+      }
+      var ids = order.slice(0, 30), pending = ids.length, items = [], seen = {}, okCount = 0;
+      if (!pending) return cb(null);
+      ids.forEach(function(id){
+        hmGet(CFG.reviewsApi.replace('{id}', id), ms, function(ok2, j2){
+          var r = ok2 ? hmParse(j2, prods[id], seen) : null;
+          if (r){ okCount++; items = items.concat(r); } else allOk = false;
+          if (--pending) return;
+          if (!okCount) return cb(null);                      /* فشل كامل: الصندوق يبقى كما هو */
+          items = hmList(items);
+          if (allOk) hmCacheWrite(items);                     /* الفشل الجزئي لا يحفظ */
+          cb({ items: items, ok: allOk });
+        });
+      });
+    });
+  }
+
   function buildReviews(){
     if (!CFG.reviewsEnabled || !isHome()) return;
+    var prev = document.querySelector('section.hm-reviews');   /* تنفيذ الكود مرتين: لا نرسم صندوقا ثانيا */
+    if (prev){ if (!CFG.donationsTarget || CFG.donationsTarget === 'after-reviews') CFG._afterReviews = prev; return; }
     var source = CFG.REVIEWS.slice(), etharSec = null;
     if (CFG.ethar && CFG.ethar.section && CFG.ethar.item){
       etharSec = document.querySelector(CFG.ethar.section);
@@ -144,6 +334,7 @@
           var nameEl = CFG.ethar.name ? it.querySelector(CFG.ethar.name) : null, textEl = CFG.ethar.text ? it.querySelector(CFG.ethar.text) : null;
           var text = (textEl ? textEl.textContent : it.textContent).trim().replace(/\s+/g,' ');
           if (!text || seen[text]) return; seen[text] = 1;            /* إيثار يكرر العناصر في السلايدر */
+          if (CFG.reviewsLive && CFG.reviewsKeepEthar === false) return;
           var imgEl = it.querySelector('img'), img = imgEl && imgEl.getAttribute('src') && !/placeholder|no-image|default/i.test(imgEl.src) && imgEl.naturalWidth > 2 ? imgEl.src : '';
           source.push({ name: nameEl ? nameEl.textContent.trim() : '', stars: 5, text: text, img: img });
         });
@@ -156,22 +347,42 @@
     if (!CFG.donationsTarget || CFG.donationsTarget === 'after-reviews') { CFG._afterReviews = sec; }
     var track = sec.querySelector('.hm-track'), dots = sec.querySelector('.hm-dots');
     var week = Math.floor(Date.now()/(7*86400000));
-    var shown = shuffle(source, seeded(week)).slice(0, CFG.reviewsPerWeek);
-    if (!shown.length){ track.parentNode.innerHTML = '<p class="hm-empty">لا توجد تقييمات بعد'+(CFG.reviewsLink ? ' — <a href="'+esc(CFG.reviewsLink)+'">كن أول من يشاركنا رأيه</a>' : '')+'</p>'; dots.remove(); return; }
+    var manual = shuffle(source, seeded(week));
+    if (!CFG.reviewsLive) manual = manual.slice(0, CFG.reviewsPerWeek);
     function stars(n){ var s=''; for(var k=1;k<=5;k++) s+='<span'+(k>n?' class="off"':'')+'>★</span>'; return s; }
-    shown.forEach(function(rv){
-      track.appendChild(el('article','hm-card','<div class="hm-top"><div class="hm-stars">'+stars(rv.stars||5)+'</div><span class="hm-quote">”</span></div>'+
-        '<p class="hm-text">"'+esc(rv.text)+'"</p><div class="hm-who">'+avatar(rv)+'<span class="hm-name">'+esc(rv.name||'فاعل خير')+'</span>'+(rv.date?'<span class="hm-date">'+esc(rv.date)+'</span>':'')+'</div>'));
-    });
     var cards = track.children, idx = 0, timer;
+    function addCard(rv){
+      var n = rv.stars || 5;
+      var proj = CFG.reviewsShowProject && rv.pn ? '<div class="hm-proj">في مشروع '+(rv.ps ? '<a href="/products/'+esc(encodeURIComponent(rv.ps))+'">'+esc(rv.pn)+'</a>' : '<span>'+esc(rv.pn)+'</span>')+'</div>' : '';
+      var a = el('article','hm-card','<div class="hm-top"><div class="hm-stars">'+stars(n)+'</div><span class="hm-quote">”</span></div>'+
+        '<p class="hm-text">"'+esc(rv.text)+'"</p>'+proj+'<div class="hm-who">'+avatar(rv)+'<span class="hm-name">'+esc(rv.name||'فاعل خير')+'</span>'+(CFG.reviewsShowDate&&rv.date?'<span class="hm-date">'+esc(rv.date)+'</span>':'')+'</div>');
+      a.setAttribute('aria-label','تقييم '+n+' من 5');
+      track.appendChild(a);
+    }
     function perView(){ var w=innerWidth; return w<=600?1:w<=1024?2:4; }
     function pages(){ return Math.max(1, cards.length-perView()+1); }
     function go(n){ idx=(n+pages())%pages(); var cw=cards[0].offsetWidth, gap=parseFloat(getComputedStyle(track).columnGap)||24; track.style.transform='translateX('+(idx*(cw+gap))+'px)';
       for(var c=0;c<cards.length;c++) cards[c].classList.toggle('is-active',c===idx); for(var d=0;d<dots.children.length;d++) dots.children[d].classList.toggle('on',d===idx); }
     function buildDots(){ dots.innerHTML=''; for(var p=0;p<pages();p++){ var b=el('button'); b.setAttribute('aria-label','تقييم '+(p+1)); b.onclick=(function(p){return function(){go(p);restart();};})(p); dots.appendChild(b);} }
     function restart(){ clearInterval(timer); timer=setInterval(function(){go(idx+1);},CFG.reviewsAutoMs); }
+    /* الرسم قابل للتكرار: يفرغ المسار ويعاد بناؤه. الصندوق الفارغ يخفى ولا يحذف */
+    function render(real){
+      clearInterval(timer); track.innerHTML = ''; dots.innerHTML = '';
+      real.forEach(function(r){ addCard({ name: r.n, stars: r.s, text: r.x, date: r.d, pn: r.pn, ps: r.ps }); });
+      manual.forEach(addCard);
+      if (!cards.length){ sec.style.display = 'none'; return; }
+      sec.style.display = ''; idx = 0; buildDots(); go(0); restart();
+    }
     track.parentNode.addEventListener('mouseenter',function(){clearInterval(timer);}); track.parentNode.addEventListener('mouseleave',restart);
-    addEventListener('resize',function(){buildDots();go(0);}); buildDots(); go(0); restart();
+    addEventListener('resize',function(){ if(cards.length){ buildDots(); go(0); } });
+    var c0 = CFG.reviewsLive ? hmCacheRead() : null, fresh = c0 && c0.age < hmNum(CFG.reviewsCacheMin, 10);
+    render(fresh ? c0.items : []);
+    if (CFG.reviewsLive && !fresh){
+      hmFetchLive(function(res){
+        if (res) render(res.items);
+        else if (c0 && c0.age <= hmNum(CFG.reviewsStaleMaxMin, 60) && c0.items.length) render(c0.items);   /* فشل: نعرض المحفوظ إن لم يكن قديما */
+      });
+    }
   }
 
   /* ===================== 2) آخر التبرعات ===================== */
