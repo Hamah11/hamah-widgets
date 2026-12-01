@@ -891,6 +891,7 @@
 
   /* أقل مبلغ يقبله الدفع في زد. حد المشروع من زد يُؤخذ إن كان أكبر. */
   var MIN_FLOOR = 3;
+  var QUICK_MIN = 20; /* أقل مبلغ في نافذة «التبرع السريع» فقط */
   var minCache = null;
   function minAmount() {
     if (minCache) return minCache;
@@ -2077,15 +2078,15 @@
       var t = e.target;
       var qb = t && t.closest && t.closest('#quickDonationSubmit');
       if (qb) {
-        /* نافذة «التبرع السريع»: أرضية 3 ريال */
+        /* نافذة «التبرع السريع»: أقل مبلغ 20 ريال */
         var qi = document.getElementById('quickDonationInput');
         if (!qi) return;
         var qv = parseInt(toEn(qi.value || '').replace(/[^0-9]/g, ''), 10) || 0;
-        if (qv >= MIN_FLOOR) { minMsg(qi, ''); return; }
+        if (qv >= QUICK_MIN) { minMsg(qi, ''); return; }
         e.preventDefault();
         e.stopPropagation();
         if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-        minMsg(qi, minText(MIN_FLOOR), qi);
+        minMsg(qi, minText(QUICK_MIN), qi);
         return;
       }
       var b = t && t.closest && t.closest('a.single_add_to_cart_button[onclick]');
