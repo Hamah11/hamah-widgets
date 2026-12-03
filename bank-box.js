@@ -1,12 +1,12 @@
 /* =========================================================
-   HM-BANK-BOX v2 — صندوق بيانات التحويل البنكي (مطابق لصورة عبدالله 2026-12-04)
+   HM-BANK-BOX v3 (مرن بعرض الحاوية) — صندوق بيانات التحويل البنكي (مطابق لصورة عبدالله 2026-12-04)
    يعمل فقط على صفحة المشروع، وفقط إذا وُجدت في خلية بإطار #E8ECEB
    الفقرات الثلاث بالضبط: «مصرف الراجحي» ورقم الحساب والآيبان.
    القياسات من الصورة الهدف (بطاقة 507px):
      حشوة 26، شعار 92px وبعده عن حافة المحتوى اليمنى 16، اسم المصرف 22px عريض،
      اسم المشروع 18px عريض يسار، فاصل #EEF1F0، سطر اسم الحساب بين الطرفين،
      كبسولة 62px (حاسوب 56، جوال 52) إطار #CFD6D4 خلفية #FAFBFB، زر نسخ 44px مربع مدور بإطار #CACBCB.
-   حاسوب: البطاقة حتى 460px (القيم مصغرة بنسبة 0.9). جوال (≤480px): بطاقة ~358px.
+   v3: البطاقة تأخذ كامل عرض الحاوية في كل المقاسات (بلا حد 460px). جوال (≤480px) كما هو.
    ========================================================= */
 (function () {
   try {
@@ -28,7 +28,7 @@
       st.id = 'hm-bank-css2';
       st.textContent =
         /* الجدول والبطاقة */
-        'table.hm-bk-table{border-collapse:separate!important;border-spacing:0!important;width:100%!important;max-width:460px!important;margin:0 0 0 auto!important;border:0!important;background:transparent!important}' +
+        'table.hm-bk-table{border-collapse:separate!important;border-spacing:0!important;table-layout:fixed!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;border:0!important;background:transparent!important}' +
         'table.hm-bk-table td.hm-bk-card{display:block!important;box-sizing:border-box!important;width:100%!important;border:1px solid #E8ECEB!important;border-radius:20px!important;background:#fff!important;box-shadow:0 4px 16px rgba(0,0,0,.06)!important;padding:24px!important;overflow:hidden!important;text-align:right!important;direction:rtl!important}' +
         C + 'p{margin:0!important;padding:0!important}' +
         C + 'p.hm-bk-empty{display:none!important}' +
@@ -63,7 +63,8 @@
           C + '.hm-bk-num{font-size:14px!important;letter-spacing:0!important}' +
           C + '.hm-bk-cp{width:38px!important;height:38px!important;min-width:38px!important;border-radius:10px!important}' +
         '}' +
-        '@media (max-width:350px){' + C + '.hm-bk-num{font-size:13px!important}}';
+        '@media (max-width:350px){table.hm-bk-table td.hm-bk-card{padding:14px!important}' + C + 'p.hm-bk-cap{gap:6px!important;padding:0 10px 0 5px!important}' + C + '.hm-bk-num{font-size:13px!important}}' +
+        '@media (max-width:330px){' + C + '.hm-bk-num{font-size:12px!important}}';
       document.head.appendChild(st);
     }
 
