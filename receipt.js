@@ -391,7 +391,7 @@
     }
     (function place() {
       var title = document.querySelector('main.content-container .page-title') || document.querySelector('.z-order-invoice-view .page-title');
-      if (!title) { var h1 = document.querySelector('.order-completed-content h1'); if (h1) title = h1.closest('.d-flex') || h1; }   /* صفحة الشكر بعد الدفع */
+      if (!title) { var h1 = document.querySelector('.order-completed-content h1'); if (h1) title = thxHead(h1); }   /* صفحة الشكر بعد الدفع */
       if (!title) { if (++tries < 40) setTimeout(place, 250); return; }
       if (document.querySelector('.hmr-card')) return;
       zP.then(function (paid) {
@@ -407,12 +407,63 @@
     })();
   }
 
+  /* ---------- HM-THX-TITLE: عنوان صفحة الشكر (شارة صح + عنوان في الوسط) — 2026-12-04 ----------
+     فقط في /order-completed/. يخفي سطر «شكراً لقيامك بالتبرع» وأيقونة زد، ويصحح «إستلام»، ولا يلمس بطاقة الإيصال ولا بطاقات الإهداء (.hmr-card و .hmg-*).
+     الرجوع: احذف هذا القسم واستدعاءه في route() */
+  var THX_CSS = '.hm-thx-badge{--hm-s:76px;--hm-r:9px;--hm-i:40px;--hm-c:#126762;position:relative;isolation:isolate;flex:none;box-sizing:content-box;width:var(--hm-s);height:var(--hm-s);margin:0 auto;padding:0;border:0;}@media (max-width:767px){.hm-thx-badge{--hm-s:64px;--hm-r:8px;--hm-i:34px}}.hm-thx-badge .hm-thx-dot{position:relative;z-index:1;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--hm-c);box-shadow:0 0 0 calc(var(--hm-r) - 1px) #DFF3E6,0 0 0 var(--hm-r) #CFE9D8;animation:hm-thx-pop .55s cubic-bezier(.34,1.56,.64,1) .2s both;}.hm-thx-badge svg{display:block;width:var(--hm-i);height:var(--hm-i);max-width:none;overflow:visible}.hm-thx-badge .hm-thx-check{fill:none;stroke:#fff;stroke-width:3.9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:21 21;stroke-dashoffset:0;animation:hm-thx-draw .45s cubic-bezier(.65,0,.35,1) .6s both;}.hm-thx-badge::before{content:"";position:absolute;z-index:0;inset:calc(var(--hm-r) * -1);border:2px solid var(--hm-c);border-radius:50%;opacity:0;pointer-events:none;animation:hm-thx-ring 1.6s cubic-bezier(.22,.61,.36,1) 1.1s 3 forwards;}.hm-thx-badge::after{content:"";position:absolute;z-index:0;inset:calc(var(--hm-r) * -1);border:2px solid var(--hm-c);border-radius:50%;opacity:0;pointer-events:none;animation:hm-thx-keep .8s ease 5.9s forwards,hm-thx-breathe 4.2s ease-in-out 5.9s infinite;}@keyframes hm-thx-pop{0%{transform:scale(.55);opacity:0}60%{opacity:1}100%{transform:scale(1);opacity:1}}@keyframes hm-thx-draw{from{stroke-dashoffset:21}to{stroke-dashoffset:0}}@keyframes hm-thx-ring{0%{transform:scale(1);opacity:.45}100%{transform:scale(1.28);opacity:0}}@keyframes hm-thx-keep{from{opacity:0}to{opacity:.5}}@keyframes hm-thx-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}@media (prefers-reduced-motion:reduce){.hm-thx-badge .hm-thx-dot,.hm-thx-badge .hm-thx-check,.hm-thx-badge::before,.hm-thx-badge::after{animation:none !important}}.hm-thx-head{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:16px!important;text-align:center!important;margin:0 0 30px!important}.hm-thx-head h1{margin:0!important;color:#126762!important;font-weight:800!important;font-size:36px!important;line-height:1.35!important;text-align:center!important}@media (max-width:767px){.hm-thx-head h1{font-size:26px!important}}.hm-thx-hide{display:none!important}';
+  function thxHead(h1) {                                /* رأس العنوان: أقرب .d-flex فوق h1 داخل محتوى الشكر فقط */
+    var root = document.querySelector('.order-completed-content'), hd = h1.parentElement && h1.parentElement.closest('.d-flex');
+    return (root && hd && hd !== root && root.contains(hd)) ? hd : (h1.parentElement || h1);
+  }
+  function thanksTitle() {
+    if (thanksTitle.on) return; thanksTitle.on = 1;      /* مراقب واحد فقط */
+    var t0 = Date.now(), tm = 0, mo = null;
+    function norm(s) { return String(s || '').replace(/[\u200B-\u200F\u202A-\u202E\u064B-\u065F\u0640]/g, '').replace(/[\u0623\u0625\u0622]/g, '\u0627').replace(/\s+/g, ' ').trim(); }
+    function apply() {
+      var h1 = document.querySelector('.order-completed-content h1');
+      if (!h1) return;
+      var head = thxHead(h1);
+      if (!head || head === document.body) return;
+      if (!document.getElementById('hm-thx-css')) { var st = el('style'); st.id = 'hm-thx-css'; st.textContent = THX_CSS; document.head.appendChild(st); }
+      head.classList.add('hm-thx-head');
+      /* تصحيح الإملاء داخل نص العنوان فقط (بدون تغيير بنيته) */
+      var w = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT, null), n;
+      while ((n = w.nextNode())) if (n.nodeValue.indexOf('إستلام') > -1) n.nodeValue = n.nodeValue.replace(/إستلام/g, 'استلام');
+      /* إخفاء أيقونة زد (صورة/رسم/لوتي) داخل رأس العنوان فقط */
+      head.querySelectorAll('img,svg,canvas,picture,lottie-player,dotlottie-player').forEach(function (e) {
+        if (h1.contains(e) || e.closest('.hm-thx-badge,.hmr-card,[class*="hmg-"],a,button')) return;
+        if (!(e.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING)) return;   /* فقط ما يسبق العنوان */
+        e.classList.add('hm-thx-hide');
+      });
+      /* إخفاء سطر «شكراً لقيامك بالتبرع» بنصه الدقيق فقط */
+      var root = document.querySelector('.order-completed-content');
+      if (root) root.querySelectorAll('p,span,div,small,h2,h3,h4,h5,h6').forEach(function (e) {
+        if (e.children.length > 2) return;
+        if (e === h1 || e.contains(h1) || e.classList.contains('hm-thx-hide')) return;
+        if (e.closest('.hmr-card,[class*="hmg-"],.hm-thx-badge')) return;
+        if (e.querySelector('h1,.hmr-card,[class*="hmg-"],.hm-thx-badge,input,button,a')) return;
+        if (/^(?:ال)?شكرا لقيامك بالتبرع[ !.،]*$/.test(norm(e.textContent))) e.classList.add('hm-thx-hide');
+      });
+      /* الشارة: مرة واحدة، أول عنصر في رأس العنوان */
+      if (!document.querySelector('.hm-thx-badge')) {
+        var b = el('div', 'hm-thx-badge'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'تم التبرع بنجاح');
+        b.innerHTML = '<span class="hm-thx-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="hm-thx-check" d="M5.2 12.8 L10 17.4 L18.8 7.2"/></svg></span>';
+        head.insertBefore(b, head.firstChild);
+      }
+    }
+    function tick() { clearTimeout(tm); tm = setTimeout(function () { apply(); if (Date.now() - t0 > 15000 && mo) { mo.disconnect(); mo = null; } }, 80); }
+    apply();
+    try { mo = new MutationObserver(tick); mo.observe(document.body, {childList: true, subtree: true, characterData: true}); } catch (e) {}
+    [300, 1000, 2500, 6000, 15000].forEach(function (ms) { setTimeout(function () { apply(); if (ms === 15000 && mo) { mo.disconnect(); mo = null; } }, ms); });
+  }
+
   window.HMReceipt = {open: open, verify: verifyPage};
 
   function route() {
     var h = location.hash || '', m = h.match(/^#receipt=([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})$/);
     if (m) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} verifyPage(m[1].replace('-', '').toUpperCase()); return; }
     if (location.pathname === '/account-orders') { ordersPage(); return; }
+    if (/^\/order-completed\//.test(location.pathname)) { try { thanksTitle(); } catch (e) {} }   /* HM-THX-TITLE */
     var ord = orderFromPath(location.pathname);
     if (ord) card(ord);
   }
