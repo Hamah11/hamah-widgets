@@ -180,8 +180,40 @@
       }
     }
 
+    /* يصغّر خط الرقم تلقائيًا حتى يظهر كاملًا داخل الكبسولة مهما كان عرض الشاشة */
+    function fit() {
+      var cards = document.querySelectorAll('td[data-hm-bank="2"]');
+      for (var c = 0; c < cards.length; c++) {
+        var ns = cards[c].querySelectorAll('.hm-bk-num'), i, n, best = 99, base = 0;
+        for (i = 0; i < ns.length; i++) {
+          n = ns[i];
+          n.style.removeProperty('font-size');
+          var fs = parseFloat(getComputedStyle(n).fontSize) || 14, g = 0;
+          base = fs;
+          while (n.clientWidth > 0 && n.scrollWidth > n.clientWidth && fs > 9 && g++ < 40) {
+            fs -= 0.25;
+            n.style.setProperty('font-size', fs + 'px', 'important');
+          }
+          if (fs < best) best = fs;
+        }
+        /* نفس الحجم للكبسولتين */
+        if (best < base) {
+          for (i = 0; i < ns.length; i++) ns[i].style.setProperty('font-size', best + 'px', 'important');
+        } else {
+          for (i = 0; i < ns.length; i++) ns[i].style.removeProperty('font-size');
+        }
+      }
+    }
+    var ft = 0;
+    function fitLater() { clearTimeout(ft); ft = setTimeout(function () { try { fit(); } catch (e) {} }, 120); }
+    window.addEventListener('resize', fitLater);
+    window.addEventListener('orientationchange', fitLater);
+    window.addEventListener('load', fitLater);
+
     run();
+    try { fit(); } catch (e) {}
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLater); } catch (e) {}
     var tries = 0;
-    var iv = setInterval(function () { tries++; try { run(); } catch (e) {} if (tries >= 12) clearInterval(iv); }, 700);
+    var iv = setInterval(function () { tries++; try { run(); fit(); } catch (e) {} if (tries >= 12) clearInterval(iv); }, 700);
   } catch (e) { /* لا يوقف باقي الودجات */ }
 })();
