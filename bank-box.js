@@ -1,7 +1,7 @@
 /* =========================================================
-   HM-BANK-BOX v3 (مرن بعرض الحاوية) — صندوق بيانات التحويل البنكي (مطابق لصورة عبدالله 2026-12-04)
-   يعمل فقط على صفحة المشروع، وفقط إذا وُجدت في خلية بإطار #E8ECEB
-   الفقرات الثلاث بالضبط: «مصرف الراجحي» ورقم الحساب والآيبان.
+   HM-BANK-BOX v5 (مرن بعرض الحاوية + تعرّف بالنص) — صندوق بيانات التحويل البنكي (مطابق لصورة عبدالله 2026-12-04)
+   يعمل فقط على صفحة المشروع، ويتعرف على الخلية من نصها (v5): لا يشترط إطار #E8ECEB.
+   الفقرات الثلاث بالضبط: «مصرف الراجحي» ورقم الحساب والآيبان، داخل الخلية نفسها (لا خلية متداخلة).
    القياسات من الصورة الهدف (بطاقة 507px):
      حشوة 26، شعار 92px وبعده عن حافة المحتوى اليمنى 16، اسم المصرف 22px عريض،
      اسم المشروع 18px عريض يسار، فاصل #EEF1F0، سطر اسم الحساب بين الطرفين،
@@ -150,11 +150,13 @@
       for (var i = 0; i < tds.length; i++) {
         var td = tds[i];
         if (td.getAttribute('data-hm-bank')) continue;
-        var cs = getComputedStyle(td);
-        if (cs.borderTopColor !== 'rgb(232, 236, 235)') continue;
+        /* v5: التعرف بالنص لا بلون الإطار، فلا تسقط البطاقة إن أعاد محرر زد كتابة تنسيق الخلية */
+        var tx = norm(td.textContent);
+        if (tx.indexOf(BRAND) === -1 || tx.indexOf(ACC) === -1) continue;
         var ps = td.querySelectorAll('p');
         var pAcc = null, pIban = null, pBrand = null, k, t;
         for (k = 0; k < ps.length; k++) {
+          if (ps[k].closest && ps[k].closest('td') !== td) continue;
           t = norm(ps[k].textContent);
           if (t === ACC) pAcc = ps[k];
           else if (t === IBAN) pIban = ps[k];
@@ -169,6 +171,7 @@
         for (k = 0; k < ps.length; k++) {
           var p = ps[k];
           if (p === pAcc || p === pIban || p === pBrand) continue;
+          if (p.closest && p.closest('td') !== td) continue;
           t = norm(p.textContent);
           if (!t) { if (!p.querySelector('img')) addCls(p, 'hm-bk-empty'); continue; }
           if (t.indexOf(ACC_LABEL) === 0) makeAccLine(p, t);
