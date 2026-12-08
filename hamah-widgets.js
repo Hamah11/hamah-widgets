@@ -1086,7 +1086,16 @@
         });
         } catch (e) { /* ignore */ }
       }
-      [50, 150, 300, 500, 1000].forEach(function (v) {
+      var amts = [50, 150, 300, 500, 1000];
+      try {
+        /* HM-SNAP-MODE: زائر سناب (نفس مفتاح gift.js) يرى مبالغ تبدأ من 100 */
+        var SNAP_ON = true; /* نفس مفتاح الإيقاف في gift.js */
+        if (!SNAP_ON || /[?&]hm_snap=0(&|$)/.test(location.search)) throw 0;
+        var sv = JSON.parse(localStorage.getItem('hm_snap') || 'null');
+        var snapUrl = /[?&](utm_source=snap(chat)?(&|$)|sccid=|hm_snap=1(&|$))/i.test(location.search);
+        if (snapUrl || (sv && sv.ts && Date.now() - sv.ts < 24 * 3600e3)) amts = [100, 200, 300, 500, 1000];
+      } catch (e) { /* المبالغ العادية */ }
+      amts.forEach(function (v) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'quick-donation-amount';

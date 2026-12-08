@@ -215,6 +215,132 @@
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* التخزين ممتلئ أو ممنوع */ } }
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* لا شيء */ } }
 
+  /* ======================= HM-SNAP-MODE: زوار إعلانات سناب ======================= */
+  /* زائر جاء من سناب (utm_source=snapchat أو ScCid أو hm_snap=1) يبقى 24 ساعة في «وضع سناب»:
+     أزرار 120/200/300/500، وأقل مبلغ 100 ريال للمشروع، وفحص السلة قبل الدفع.
+     hm_snap=0 في الرابط يلغي الوضع. SNAP_ON=false يوقفه كله. */
+  var SNAP_ON = true;
+  var SNAP_KEY = 'hm_snap', SNAP_TTL = 24 * 3600e3, SNAP_MIN = 100;
+  var SNAP_AMTS = [120, 200, 300, 500], SNAP_DEF = 200;
+  var snapCache = null;
+  function snapOn() {
+    if (!SNAP_ON) return false;
+    if (snapCache !== null) return snapCache;
+    var s = location.search || '';
+    if (/[?&]hm_snap=0(&|$)/.test(s)) { lsDel(SNAP_KEY); snapCache = false; return false; }
+    var hit = /[?&](utm_source=snap(chat)?(&|$)|sccid=|hm_snap=1(&|$))/i.test(s);
+    if (hit) lsSet(SNAP_KEY, {ts: Date.now()});
+    snapCache = hit || !!lsGet(SNAP_KEY, SNAP_TTL);
+    return snapCache;
+  }
+  function effMin(m) {
+    m = m || MIN_FLOOR;
+    return snapOn() ? Math.max(m, SNAP_MIN) : m;
+  }
+  function snapUnhide() { try { document.documentElement.classList.remove('hm-sw'); } catch (e) { /* لا شيء */ } }
+
+  /* يغيّر أزرار المبالغ الموجودة إلى مبالغ سناب بنفس شكل القالب */
+  function snapShares() {
+    var boxes = document.querySelectorAll('.product-shares');
+    var done = false;
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      if (box.querySelector('.hm-snap-g')) { done = true; continue; }
+      var groups = box.querySelectorAll('.form-group');
+      var first = null;
+      for (var g = 0; g < groups.length; g++) if (groups[g].querySelector('input[name="qnty_choose"]')) { first = groups[g]; break; }
+      if (!first) continue;
+      var single = box.classList.contains('single');
+      for (var g2 = 0; g2 < groups.length; g2++) if (groups[g2].querySelector('input[name="qnty_choose"]')) groups[g2].parentNode.removeChild(groups[g2]);
+      for (var k = 0; k < SNAP_AMTS.length; k++) {
+        var v = SNAP_AMTS[k];
+        var grp = first.cloneNode(true);
+        grp.className += ' hm-snap-g';
+        var inp = grp.querySelector('input[name="qnty_choose"]');
+        inp.value = String(v);
+        inp.checked = false;
+        inp.removeAttribute('checked');
+        inp.setAttribute('oninput', single ? 'getAmount(' + v + ')' : 'getAmountProductCard(this,' + v + ')');
+        var sp = grp.querySelector('label span') || grp.querySelector('label');
+        if (sp) sp.textContent = v + ' ريال';
+        box.appendChild(grp);
+      }
+      done = true;
+      if (single) {
+        var def = box.querySelector('input[name="qnty_choose"][value="' + SNAP_DEF + '"]');
+        if (def) {
+          def.checked = true;
+          try { if (typeof window.getAmount === 'function') window.getAmount(SNAP_DEF); } catch (e) { /* لا شيء */ }
+          var q = document.getElementById('product-quantity') || document.querySelector('input[name="quantity"].qty');
+          if (q) { q.value = String(SNAP_DEF); try { q.dispatchEvent(new Event('change', {bubbles: true})); } catch (e) { /* لا شيء */ } }
+        }
+      }
+    }
+    if (done) snapUnhide();
+  }
+
+  /* صفحة السلة: لا يكمل الدفع إن كان أي مشروع أقل من 100 ريال */
+  function snapCart() {
+    var bad = false, checked = false, dirty = false, dirtyN = 0, seq = 0;
+    function cartMsg(text) {
+      var el = document.getElementById('hm-snap-cart');
+      if (!text) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+      var btn = document.querySelector('a.btn_checkout, .btn_checkout');
+      if (!el) {
+        if (!btn || !btn.parentNode) return;
+        el = h('div');
+        el.id = 'hm-snap-cart';
+        el.setAttribute('role', 'alert');
+        el.style.cssText = 'display:block;width:100%;margin:8px 0;color:#c62828;font-size:14px;font-weight:600;line-height:1.6;text-align:right;direction:rtl';
+        btn.parentNode.insertBefore(el, btn.nextSibling);
+      }
+      el.textContent = text;
+    }
+    function check(cb) {
+      var my = ++seq, fin = false;
+      function end(ok, isBad) { if (fin) return; fin = true; if (cb) cb(ok, isBad); }
+      try {
+        var c = window.zid && zid.store && zid.store.cart;
+        if (!c || typeof c.fetch !== 'function') { end(false); return; }
+        c.fetch().then(function (r) {
+          var ps = (r && r.data && r.data.cart && r.data.cart.products) || [], b2 = false;
+          for (var i = 0; i < ps.length; i++) if ((parseInt(ps[i].quantity, 10) || 0) < SNAP_MIN) b2 = true;
+          if (my === seq) { bad = b2; checked = true; if (!bad) cartMsg(''); }
+          end(true, b2);
+        }, function () { end(false); });
+      } catch (e) { end(false); }
+      setTimeout(function () { end(false); }, 2500); /* لا نقفل الدفع لو تأخر رد زد */
+    }
+    check();
+    setTimeout(check, 1500);
+    setTimeout(check, 4000);
+    document.addEventListener('change', function () {
+      dirty = true;
+      var d = ++dirtyN;
+      setTimeout(function () { check(function () { if (d === dirtyN) dirty = false; }); }, 1000);
+      setTimeout(check, 2500);
+    }, true);
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      var go = t && t.closest && t.closest('a.btn_checkout, .btn_checkout');
+      var ap = !go && t && t.closest && t.closest('#apple-pay-full-form, [id*="apple-pay"]');
+      if (!go && !ap) { setTimeout(check, 1200); return; }
+      function stop() { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
+      var msg = minText(SNAP_MIN) + ' لكل مشروع، عدّل المبلغ ثم أكمل';
+      if (ap) {
+        if (dirty) { stop(); cartMsg('لحظة من فضلك، ثم اضغط مرة أخرى'); return; }
+        if (checked && bad) { stop(); cartMsg(msg); }
+        return;
+      }
+      stop();
+      var href = go.getAttribute('href');
+      check(function (ok, isBad) {
+        if (ok && isBad) { cartMsg(msg); return; }
+        if (href) location.href = href;
+      });
+    }, true);
+  }
+
   function dev() {
     var v = '';
     try { v = localStorage.getItem('hm_dev') || ''; } catch (e) { v = ''; }
@@ -1003,7 +1129,7 @@
       t = setTimeout(function () { t = null; fn(); }, 150);
     });
     mo.observe(document.documentElement, {childList: true, subtree: true});
-    setTimeout(function () { mo.disconnect(); }, 30000);
+    if (fn !== snapShares) setTimeout(function () { mo.disconnect(); }, 30000);
   }
 
   function openWizard(slug) {
@@ -1024,8 +1150,8 @@
     var showDesign = false;
     var total = opts.withAmount ? 3 : 2;
     var amounts = opts.withAmount ? readAmounts() : null;
-    var minA = MIN_FLOOR;
-    if (opts.withAmount) minAmount().then(function (m) { minA = m; });
+    var minA = effMin(MIN_FLOOR);
+    if (opts.withAmount) minAmount().then(function (m) { minA = effMin(m); });
 
     function go(n) { step = n; render(false); }
     function stepTitle() {
@@ -2082,21 +2208,36 @@
         var qi = document.getElementById('quickDonationInput');
         if (!qi) return;
         var qv = parseInt(toEn(qi.value || '').replace(/[^0-9]/g, ''), 10) || 0;
-        if (qv >= QUICK_MIN) { minMsg(qi, ''); return; }
+        var qm = snapOn() ? SNAP_MIN : QUICK_MIN;
+        if (qv >= qm) { minMsg(qi, ''); return; }
         e.preventDefault();
         e.stopPropagation();
         if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-        minMsg(qi, minText(QUICK_MIN), qi);
+        minMsg(qi, minText(qm), qi);
         return;
+      }
+      var ap = t && t.closest && t.closest('.apple-pay, #apple-pay-full-form');
+      if (ap && snapOn() && !/^\/cart(\/|$)/.test(location.pathname)) {
+        var aq = document.getElementById('product-quantity');
+        if (aq) {
+          var av = parseInt(toEn(aq.value || '').replace(/[^0-9]/g, ''), 10) || 0;
+          if (av < SNAP_MIN) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+            minMsg(aq, minText(SNAP_MIN));
+            return;
+          }
+        }
       }
       var b = t && t.closest && t.closest('a.single_add_to_cart_button[onclick]');
       if (!b) return;
       var sc = donateScope(b);
       if (!sc) return;
       var raw = toEn(sc.q.value || '').replace(/[^0-9]/g, '');
-      if (!raw) return;
+      if (!raw && !snapOn()) return;
       var v = parseInt(raw, 10) || 0;
-      var m = minById[scopeId(sc)] || MIN_FLOOR;
+      var m = effMin(minById[scopeId(sc)]);
       if (v >= m) { minMsg(sc.q, ''); return; }
       e.preventDefault();
       e.stopPropagation();
@@ -2155,7 +2296,14 @@
       var tm = path.match(THANK_PATH_RX);
       var handled = onHash();
       if (tm) { if (!handled) thankPage(tm[1]); return; }
-      if (!/^\/(checkout|payment|auth)(\/|$)/.test(path)) { normalMin(); toastWording(); }
+      if (!/^\/(checkout|payment|auth)(\/|$)/.test(path)) {
+        normalMin(); toastWording();
+        if (snapOn()) {
+          try { watch(snapShares); } catch (x) { snapUnhide(); }
+          if (/^\/cart(\/|$)/.test(path)) snapCart();
+        }
+      }
+      if (!snapOn()) snapUnhide();
       if (pageSlug()) watch(productButton);
       watch(cardLinks);
       window.addEventListener('hashchange', onHash);
