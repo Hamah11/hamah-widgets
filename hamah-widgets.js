@@ -5,6 +5,34 @@
    <script src="https://cdn.jsdelivr.net/gh/Hamah11/hamah-widgets@main/hamah-widgets.js" defer></script>
    بعد أي تعديل في GitHub: افتح https://purge.jsdelivr.net/gh/Hamah11/hamah-widgets@main/hamah-widgets.js مرة واحدة لتحديث النسخة.
    ============================================================ */
+/* HM-GEO-BLOCK 2026-12-06: زوار مصر واليمن يرون رسالة بدل المتجر (مراجعة موديل أعلى، ملف 240). للإيقاف: احذف هذه الكتلة أو ارجع للـcommit السابق 2a6a5e4b. */
+(function(){try{
+var p=location.pathname,h=location.hash||'';
+if(/^\/(?:[a-z]{2}\/)?(?:checkout|payment|cart|auth|order-completed|orders|o|account-[a-z-]+|thank[a-z-]*)(?:\/|$)/i.test(p))return;
+if(h.indexOf('#receipt=')===0||h.indexOf('#hadiya')===0)return;
+var K='hmCC';
+function show(){
+if(document.getElementById('hm-geo-block'))return;
+var s=document.createElement('style');
+s.textContent='html.hm-geo,html.hm-geo body{overflow:hidden!important}html.hm-geo body>*:not(#hm-geo-block){display:none!important}';
+(document.head||document.documentElement).appendChild(s);
+document.documentElement.classList.add('hm-geo');
+var d=document.createElement('div');d.id='hm-geo-block';d.setAttribute('role','alert');
+d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:inherit;direction:rtl';
+var a=document.createElement('div');a.textContent='جمعية هامة لخدمة الحجاج والمعتمرين';a.style.cssText='font-size:15px;color:#666;margin-bottom:10px';
+var t=document.createElement('div');t.textContent='عذراً، المتجر غير متاح حالياً';t.style.cssText='font-size:24px;font-weight:600;color:#0F6E56';
+d.appendChild(a);d.appendChild(t);
+document.body.appendChild(d);
+}
+function apply(c){if(c==='EG'||c==='YE'){if(document.body)show();else document.addEventListener('DOMContentLoaded',show);}}
+var c=null;try{c=sessionStorage.getItem(K);}catch(e){}
+if(c){apply(c);return;}
+var x=new XMLHttpRequest();
+x.open('GET','/cdn-cgi/trace',true);
+x.timeout=8000;
+x.onload=function(){if(x.status!==200)return;var m=/(?:^|\n)loc=([A-Z]{2})(?:\n|$)/.exec(x.responseText||'');if(m){try{sessionStorage.setItem(K,m[1]);}catch(e){}apply(m[1]);}};
+x.send();
+}catch(e){}})();
 /* HM-FAVICON-LARGE 2026-11-27: زد تحفظ أيقونة المتجر 32px فقط فتظهر باهتة في قوقل؛ نضيف رابط أيقونة 512px شفافة (نفس ألوان الشعار) أول <head> ونوجّه روابط icon إليها (أيقونة الآيفون تبقى كما هي). للتراجع: احذف هذا السطر أو ارجع للإصدار السابق. */
 (function(){try{var U='https://cdn.jsdelivr.net/gh/Hamah11/hamah-widgets@2516ec5b4ff4d8f4d6dda4b1800efb287c2c3eee/img/favicon-512.png',d=document,h=d.head;if(!h||h.querySelector('link[data-hamah-icon]'))return;h.querySelectorAll('link[rel~="icon"]').forEach(function(l){l.href=U;});var n=d.createElement('link');n.rel='icon';n.type='image/png';n.setAttribute('sizes','512x512');n.href=U;n.setAttribute('data-hamah-icon','1');h.insertBefore(n,h.firstChild);}catch(e){}})();
 /* HM-BLOGS-REDIRECT 2026-11-16: صفحة /blogs (قائمة المقالات) فارغة، فتُحوَّل إلى الرئيسية. صفحات /blogs/<اسم> لا تتأثر. */
