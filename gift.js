@@ -218,10 +218,39 @@
   /* ======================= HM-SNAP-MODE: زوار إعلانات سناب ======================= */
   /* زائر جاء من سناب (utm_source=snapchat أو ScCid أو hm_snap=1) يبقى 24 ساعة في «وضع سناب»:
      أزرار 120/200/300/500، وأقل مبلغ 89 ريال للمشروع، وفحص السلة قبل الدفع.
+     صفحة umrah وحدها: خمسة أسهم بأسماء (HM-SNAP-UMRAH).
      hm_snap=0 في الرابط يلغي الوضع. SNAP_ON=false يوقفه كله. */
   var SNAP_ON = true;
   var SNAP_KEY = 'hm_snap', SNAP_TTL = 24 * 3600e3, SNAP_MIN = 89;
   var SNAP_AMTS = [120, 200, 300, 500], SNAP_DEF = 200;
+  /* HM-SNAP-UMRAH: صفحة «كفالة معتمر» فقط، لزائر سناب: خمسة أسهم بأسماء (اعتماد صاحب المتجر، خطة Fable) */
+  var SNAP_UMRAH = {slug: 'umrah', id: 'aff7738a-1b15-4899-b507-b49a37c15864', def: 330,
+    list: [[89, 'مساهمة في عمرة'], [178, 'سهمين'], [330, 'سهم الإحسان'], [1100, 'سهم الكرم'], [3650, 'كفالة كاملة لمعتمر']]};
+  function snapUmrah() {
+    var m = location.pathname.match(/^\/(?:[a-z]{2}\/)?products\/([^\/?#]+)\/?$/i);
+    if (!m) return false;
+    var s = m[1];
+    try { s = decodeURIComponent(s); } catch (e) { /* لا شيء */ }
+    if (s.toLowerCase() !== SNAP_UMRAH.slug) return false;
+    var f = document.querySelector('form[id^="product-form-"]');
+    var idEl = f && f.querySelector('#product-id');
+    var id = (idEl && idEl.value) || (f ? f.id.replace(/^product-form-/, '') : '');
+    return !id || id === SNAP_UMRAH.id;
+  }
+  function snapUmrahCss() {
+    if (document.getElementById('hm-su-css')) return;
+    var st = document.createElement('style');
+    st.id = 'hm-su-css';
+    st.textContent = '.product-shares.hm-su{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}' +
+      '.product-shares.hm-su{flex:1 1 100%!important;min-width:0!important;max-width:100%!important}' +
+      '.product-shares.hm-su>*{grid-column:1/-1;margin:0!important;width:auto!important;max-width:none!important}' +
+      '.product-shares.hm-su>.hm-snap-g{grid-column:auto}' +
+      '.product-shares.hm-su>.hm-snap-g.hm-su-full{grid-column:1/-1}' +
+      '.product-shares.hm-su .hm-snap-g label{width:100%;min-height:56px;height:auto;display:flex;align-items:center;justify-content:center;padding:8px 6px;white-space:normal;text-align:center}' +
+      '.product-shares.hm-su .hm-snap-g label>span{display:flex;flex-direction:column;line-height:1.35}' +
+      '.hm-su-n{font-weight:700;font-size:14px}.hm-su-a{font-size:13px;font-weight:400;opacity:.85}';
+    (document.head || document.documentElement).appendChild(st);
+  }
   var snapCache = null;
   function snapOn() {
     if (!SNAP_ON) return false;
@@ -251,28 +280,39 @@
       for (var g = 0; g < groups.length; g++) if (groups[g].querySelector('input[name="qnty_choose"]')) { first = groups[g]; break; }
       if (!first) continue;
       var single = box.classList.contains('single');
+      var um = single && snapUmrah();
+      var amts = um ? SNAP_UMRAH.list : SNAP_AMTS;
+      var defV = um ? SNAP_UMRAH.def : SNAP_DEF;
+      if (um) { snapUmrahCss(); box.classList.add('hm-su'); }
       for (var g2 = 0; g2 < groups.length; g2++) if (groups[g2].querySelector('input[name="qnty_choose"]')) groups[g2].parentNode.removeChild(groups[g2]);
-      for (var k = 0; k < SNAP_AMTS.length; k++) {
-        var v = SNAP_AMTS[k];
+      for (var k = 0; k < amts.length; k++) {
+        var v = um ? amts[k][0] : amts[k];
         var grp = first.cloneNode(true);
-        grp.className += ' hm-snap-g';
+        grp.className += ' hm-snap-g' + (um && k === amts.length - 1 ? ' hm-su-full' : '');
         var inp = grp.querySelector('input[name="qnty_choose"]');
         inp.value = String(v);
         inp.checked = false;
         inp.removeAttribute('checked');
         inp.setAttribute('oninput', single ? 'getAmount(' + v + ')' : 'getAmountProductCard(this,' + v + ')');
         var sp = grp.querySelector('label span') || grp.querySelector('label');
-        if (sp) sp.textContent = v + ' ريال';
+        if (sp) {
+          if (um) {
+            sp.textContent = '';
+            sp.appendChild(h('b', 'hm-su-n', amts[k][1]));
+            sp.appendChild(document.createTextNode(' '));
+            sp.appendChild(h('span', 'hm-su-a', v + ' ريال'));
+          } else sp.textContent = v + ' ريال';
+        }
         box.appendChild(grp);
       }
       done = true;
       if (single) {
-        var def = box.querySelector('input[name="qnty_choose"][value="' + SNAP_DEF + '"]');
+        var def = box.querySelector('input[name="qnty_choose"][value="' + defV + '"]');
         if (def) {
           def.checked = true;
-          try { if (typeof window.getAmount === 'function') window.getAmount(SNAP_DEF); } catch (e) { /* لا شيء */ }
+          try { if (typeof window.getAmount === 'function') window.getAmount(defV); } catch (e) { /* لا شيء */ }
           var q = document.getElementById('product-quantity') || document.querySelector('input[name="quantity"].qty');
-          if (q) { q.value = String(SNAP_DEF); try { q.dispatchEvent(new Event('change', {bubbles: true})); } catch (e) { /* لا شيء */ } }
+          if (q) { q.value = String(defV); try { q.dispatchEvent(new Event('change', {bubbles: true})); } catch (e) { /* لا شيء */ } }
         }
       }
     }
