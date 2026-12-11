@@ -217,10 +217,10 @@
 
   /* ======================= HM-SNAP-MODE: زوار إعلانات سناب ======================= */
   /* زائر جاء من سناب (utm_source=snapchat أو ScCid أو hm_snap=1) يبقى 24 ساعة في «وضع سناب»:
-     أزرار 120/200/300/500، وأقل مبلغ 100 ريال للمشروع، وفحص السلة قبل الدفع.
+     أزرار 120/200/300/500، وأقل مبلغ 89 ريال للمشروع، وفحص السلة قبل الدفع.
      hm_snap=0 في الرابط يلغي الوضع. SNAP_ON=false يوقفه كله. */
   var SNAP_ON = true;
-  var SNAP_KEY = 'hm_snap', SNAP_TTL = 24 * 3600e3, SNAP_MIN = 100;
+  var SNAP_KEY = 'hm_snap', SNAP_TTL = 24 * 3600e3, SNAP_MIN = 89;
   var SNAP_AMTS = [120, 200, 300, 500], SNAP_DEF = 200;
   var snapCache = null;
   function snapOn() {
@@ -279,7 +279,7 @@
     if (done) snapUnhide();
   }
 
-  /* صفحة السلة: لا يكمل الدفع إن كان أي مشروع أقل من 100 ريال */
+  /* صفحة السلة: لا يكمل الدفع إن كان أي مشروع أقل من SNAP_MIN (89 ريال) */
   function snapCart() {
     var bad = false, checked = false, dirty = false, dirtyN = 0, seq = 0;
     function cartMsg(text) {
