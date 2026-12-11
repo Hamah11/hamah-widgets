@@ -242,6 +242,7 @@
     var st = document.createElement('style');
     st.id = 'hm-su-css';
     st.textContent = '.product-shares.hm-su{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}' +
+      '.product-shares.hm-su{flex:1 1 100%!important;min-width:0!important;max-width:100%!important}' +
       '.product-shares.hm-su>*{grid-column:1/-1;margin:0!important;width:auto!important;max-width:none!important}' +
       '.product-shares.hm-su>.hm-snap-g{grid-column:auto}' +
       '.product-shares.hm-su>.hm-snap-g.hm-su-full{grid-column:1/-1}' +
