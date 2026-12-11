@@ -225,7 +225,7 @@
   /* m = أقل مبلغ لزائر سناب، d = الزر المختار تلقائياً، a = الأزرار [الاسم، المبلغ] */
   var SNAP_SETS = {
     'mushaf': {m: 40, d: 120, a: [['مصحف', 40], ['مصحفين', 80], ['3 مصاحف', 120], ['20 مصحف', 800], ['50 مصحف', 2000]]},
-    'water-pilgrims': {m: 40, d: 100, a: [['اسقِ 40 حاج', 40], ['اسقي 80 حاج', 80], ['100 حاج', 100], ['200 حاج', 200], ['500 حاج', 500]]},
+    'water-pilgrims': {m: 40, d: 100, a: [['اسقِ 40 حاج', 40], ['اسقِ 80 حاج', 80], ['100 حاج', 100], ['200 حاج', 200], ['500 حاج', 500]]},
     'iftar-haram': {m: 40, d: 100, a: [['4 صائمين', 40], ['8 صائمين', 80], ['10 صائمين', 100], ['20 صائم', 200], ['50 صائم', 500]]},
     'wheelchair': {m: 38, d: 150, a: [['سهم المشاركة', 38], ['سهمين', 76], ['150 ريال', 150], ['عربة لحاج', 250], ['عربتان', 500]]},
     'three-goods': {m: 45, d: 135, a: [['هدية حاج', 45], ['هدية ل 2 حجاج', 90], ['هدية 3 حجاج', 135], ['هدية 5 حجاج', 225], ['هدية 10 حجاج', 450]]},
@@ -261,10 +261,10 @@
     var s = snapSet(slug);
     return s ? Math.max(m, s.m) : m;
   }
-  /* شكل أزرار سناب: شبكة عمودين، الاسم فوق والمبلغ تحته، والزر الأخير بعرض السطر إن كان العدد فردياً */
+  /* شكل أزرار الأسهم (لكل الزوار، الصنف hm-sh-b): شبكة عمودين، الاسم فوق والمبلغ تحته، والزر الأخير بعرض السطر إن كان العدد فردياً */
   function snapCss() {
     if (document.getElementById('hm-snap-css')) return;
-    var B = 'html body .product-shares.hm-snap-b', L = B + ' label.custom-checkbox-label';
+    var B = 'html body .product-shares.hm-sh-b', L = B + ' label.custom-checkbox-label';
     var st = h('style');
     st.id = 'hm-snap-css';
     st.textContent =
@@ -274,6 +274,8 @@
       B + ' .form-group{display:block!important;width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;float:none!important;margin:0!important;padding:0!important}' +
       B + ' .form-group:last-child:nth-child(odd){grid-column:1/-1!important}' +
       B + ' .checkbox-container{display:block!important;position:relative!important;width:100%!important;margin:0!important;padding:0!important}' +
+      /* الزائر العادي فقط: بطاقات السطر الواحد بارتفاع متساوٍ (سناب لا يتغير) */
+      B + ':not(.hm-snap-b) .form-group{display:flex!important}' + B + ':not(.hm-snap-b) .checkbox-container{display:flex!important;flex:1 1 auto!important}' +
       B + ' input[name="qnty_choose"]{position:absolute!important;top:0!important;left:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;z-index:2!important;cursor:pointer!important;-webkit-appearance:none!important;appearance:none!important}' +
       L + '{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:100%!important;height:auto!important;min-height:66px!important;margin:0!important;padding:10px 8px!important;border:1.5px solid #E3E7E5!important;border-radius:14px!important;background:#fff!important;box-shadow:none!important;text-align:center!important;white-space:normal!important;cursor:pointer!important}' +
       L + '::before,' + L + '::after{display:none!important;content:none!important}' +
@@ -309,6 +311,7 @@
       for (var g2 = 0; g2 < groups.length; g2++) if (groups[g2].querySelector('input[name="qnty_choose"]')) groups[g2].parentNode.removeChild(groups[g2]);
       snapCss();
       box.classList.add('hm-snap-b');
+      box.classList.add('hm-sh-b');
       var defInp = null;
       for (var k = 0; k < set.a.length; k++) {
         var v = set.a[k][1];
@@ -332,6 +335,104 @@
       }
     }
     if (!left) snapUnhide();
+  }
+
+  /* HM-SHARES-LOOK: الزائر العادي — نفس شكل البطاقات بأسهمه العادية كما هي (الأسماء والمبالغ من الوصف المختصر بلا تغيير).
+     لا يُحذف زر ولا يُضاف ولا تتغير قيمة زر: يُقسم نص الزر إلى اسم (hm-sn) ومبلغ (hm-sa)،
+     وفي صفحة المشروع يُختار زر تلقائياً وتبدأ الخانة بمبلغه (defPick).
+     NORM_LOOK=false يعيد الشكل القديم للزائر العادي. */
+  var NORM_LOOK = true;
+  /* [الاسم، المبلغ] من نص الزر وقيمته. اسم = المبلغ نفسه («89 ريال») يرجع اسماً فارغاً فيُكتب المبلغ مرة واحدة.
+     «مصحف – 40 ريال» يرجع الاسم «مصحف» لأن المبلغ مكتوب تحته. */
+  function shareParts(t, v) {
+    var amt = v + ' ريال';
+    var n = toEn(t).replace(/[,٬،]/g, '').replace(/\s+/g, ' ').trim();
+    if (new RegExp('^' + v + '( ?(ريال|ر\\.?س\\.?|﷼))?$').test(n)) return ['', amt];
+    var m = t.match(/^(.*?)\s*[–—\-:|]\s*([0-9٠-٩۰-۹,٬،]+)\s*(ريال|ر\.?س\.?|﷼)?\s*$/);
+    if (m && m[1] && toEn(m[2]).replace(/[^0-9]/g, '') === String(v)) return [m[1].trim(), amt];
+    return [t, amt];
+  }
+  /* HM-DEF-PICK: الزر المختار تلقائياً في صفحة المشروع للزائر العادي فقط (سناب له الحقل d في SNAP_SETS):
+     الزر الثاني إن كان مبلغه 100 أو أكثر، وإلا أول زر بعده مبلغه 100 أو أكثر، وإن لم يوجد فالزر الثاني.
+     NORM_DEF: استثناء لمشروع بعينه (الرابط المختصر: مبلغ الزر المختار). NORM_PICK=false يوقف الاختيار التلقائي. */
+  var NORM_PICK = true, DEF_MIN = 100;
+  var NORM_DEF = {'umrah-badal-share': 500};
+  function defIdx(vals, slug) {
+    if (slug && NORM_DEF.hasOwnProperty(slug)) {
+      var x = vals.indexOf(NORM_DEF[slug]);
+      if (x >= 0) return x;
+    }
+    if (vals.length < 2) return vals.length ? 0 : -1;
+    if (vals[1] >= DEF_MIN) return 1;
+    for (var i = 2; i < vals.length; i++) if (vals[i] >= DEF_MIN) return i;
+    return 1;
+  }
+  /* defTouched: الزائر اختار زراً أو كتب مبلغاً بنفسه، فلا نختار عنه بعدها. defVal: آخر مبلغ وضعناه نحن في الخانة */
+  var defTouched = false, defSelf = false, defVal = '', defOn = false;
+  function defListen() {
+    if (defOn) return;
+    defOn = true;
+    var fn = function (e) {
+      if (defSelf || defTouched) return;
+      var t = e.target;
+      if (!t || !t.matches) return;
+      if (t.matches('#product-quantity') || (t.matches('input[name="qnty_choose"]') && t.closest && t.closest('.product-shares.single'))) defTouched = true;
+    };
+    document.addEventListener('input', fn, true);
+    document.addEventListener('change', fn, true);
+  }
+  /* في صفحة المشروع فقط (.single): أزرار بطاقات الرئيسية كلها مجموعة واحدة، فلا يبقى مختاراً إلا زر واحد في الصفحة */
+  function defPick(box) {
+    if (!NORM_PICK || !box.classList.contains('single')) return;
+    defListen();
+    if (defTouched) return;
+    var ins = box.querySelectorAll('input[name="qnty_choose"]');
+    var vals = [], k;
+    for (k = 0; k < ins.length; k++) {
+      if (ins[k].checked) return; /* مختار من قبل */
+      var v = parseInt(toEn(ins[k].value), 10);
+      if (!(v > 0)) return; /* زر بلا مبلغ: لا نختار شيئاً */
+      vals.push(v);
+    }
+    var ix = defIdx(vals, pageSlug());
+    if (ix < 0) return;
+    var q = document.getElementById('product-quantity') || document.querySelector('input[name="quantity"].qty');
+    var cur = q ? toEn(q.value || '').replace(/[^0-9]/g, '') : '';
+    if (cur && cur !== defVal) return; /* في الخانة مبلغ لم نضعه نحن (كتبه الزائر أو أعاده المتصفح) */
+    ins[ix].checked = true;
+    if (!q) return;
+    defVal = String(vals[ix]);
+    q.value = defVal;
+    defSelf = true;
+    try { q.dispatchEvent(new Event('change', {bubbles: true})); } catch (e) { /* لا شيء */ }
+    defSelf = false;
+  }
+  function normShares() {
+    var boxes = document.querySelectorAll('.product-shares');
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      if (box.classList.contains('hm-snap-b')) continue;
+      var ins = box.querySelectorAll('input[name="qnty_choose"]');
+      if (!ins.length) continue; /* القالب لم يرسم الأزرار بعد */
+      var done = 0;
+      for (var k = 0; k < ins.length; k++) {
+        var lb = ins[k].parentNode ? ins[k].parentNode.querySelector('label') : null;
+        if (!lb) continue;
+        if (lb.getAttribute('data-hm-t') !== null && lb.querySelector('.hm-sn')) { done++; continue; }
+        var v = parseInt(toEn(ins[k].value), 10);
+        var sp = lb.querySelector('span') || lb;
+        var t = (lb.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!(v > 0) || !t) continue; /* زر بلا مبلغ أو بلا نص يبقى كما هو */
+        var pr = shareParts(t, v);
+        lb.setAttribute('data-hm-t', t); /* النص الأصلي كما كتبه صاحب المتجر (تقرأه نافذة الهدية) */
+        sp.textContent = '';
+        if (pr[0]) { sp.appendChild(h('span', 'hm-sn', pr[0])); sp.appendChild(document.createTextNode(' ')); }
+        sp.appendChild(h('span', pr[0] ? 'hm-sa' : 'hm-sn', pr[1]));
+        done++;
+      }
+      if (done === ins.length && !box.classList.contains('hm-sh-b')) { snapCss(); box.classList.add('hm-sh-b'); }
+      if (done === ins.length) defPick(box);
+    }
   }
 
   function dev() {
@@ -1001,7 +1102,7 @@
       if (!(v > 0)) continue;
       var g = rs[i].closest ? rs[i].closest('.form-group') : null;
       var lb = g ? g.querySelector('label') : null;
-      var t = lb ? lb.textContent.replace(/\s+/g, ' ').trim() : '';
+      var t = lb ? (lb.getAttribute('data-hm-t') || lb.textContent).replace(/\s+/g, ' ').trim() : '';
       list.push({v: v, t: t || (v + ' ريال')});
       if (rs[i].checked) checked = v;
     }
@@ -1122,7 +1223,7 @@
       t = setTimeout(function () { t = null; fn(); }, 150);
     });
     mo.observe(document.documentElement, {childList: true, subtree: true});
-    if (fn !== snapShares) setTimeout(function () { mo.disconnect(); }, 30000);
+    if (fn !== snapShares && fn !== normShares) setTimeout(function () { mo.disconnect(); }, 30000);
   }
 
   function openWizard(slug) {
@@ -2295,6 +2396,8 @@
         normalMin(); toastWording();
         if (snapOn()) {
           try { watch(snapShares); } catch (x) { snapUnhide(); }
+        } else if (NORM_LOOK) {
+          try { watch(normShares); } catch (x2) { /* تبقى الأزرار بشكلها القديم */ }
         }
       }
       if (!snapOn()) snapUnhide();
