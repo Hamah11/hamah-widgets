@@ -1077,6 +1077,11 @@ x.send();
           'html body .quick-donation-modal .quick-donation-amounts{display:flex!important;flex-wrap:wrap;gap:8px;margin-bottom:10px!important}' +
           'html body .quick-donation-modal .quick-donation-amount{flex:1 1 calc(33.333% - 8px)!important;min-width:0!important;height:42px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 8px!important;font-family:inherit;font-size:16px!important;font-weight:700!important;color:#222!important;background:#f3f3f3!important;border:2px solid transparent!important;border-radius:40px!important;cursor:pointer}' +
           'html body .quick-donation-modal .quick-donation-amount svg{width:13px;height:14px;fill:currentColor}' +
+          'html body .quick-donation-modal .quick-donation-amount.hm-qd-named{flex:1 1 calc(50% - 8px)!important;flex-direction:column!important;gap:2px!important;height:auto!important;min-height:62px;padding:8px 6px!important;background:#fff!important;border:1.5px solid #E3E7E5!important;border-radius:14px!important}' +
+          'html body .quick-donation-modal .quick-donation-amount.hm-qd-named:last-child:nth-child(odd){flex-basis:100%!important}' +
+          'html body .quick-donation-modal .quick-donation-amount.hm-qd-named.is-selected{background:#fff!important;border-color:#0E6B58!important;box-shadow:inset 0 0 0 1px #0E6B58}' +
+          'html body .quick-donation-modal .quick-donation-amount.hm-qd-named .hm-qd-name{color:#A8864A!important;font-size:15px;font-weight:700;line-height:1.4;text-align:center}' +
+          'html body .quick-donation-modal .quick-donation-amount.hm-qd-named .hm-qd-amt{color:#6B7280!important;font-size:13px;font-weight:500;line-height:1.4}' +
           'html body .quick-donation-modal .quick-donation-amount.is-selected{background:#507a62!important;border-color:#507a62!important;color:#fff!important}' +
           'html body .quick-donation-modal .quick-donation-amount:focus-visible{outline:2px solid #2e6b63!important;outline-offset:2px}' +
           'html body .quick-donation-modal .quick-donation-payments{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:12px;padding:0}' +
@@ -1114,26 +1119,38 @@ x.send();
         });
         } catch (e) { /* ignore */ }
       }
-      var amts = [50, 150, 300, 500, 1000];
+      var amts = [50, 150, 300, 500, 1000], names = null, snapDef = 0;
       try {
-        /* HM-SNAP-MODE: زائر سناب (نفس مفتاح gift.js) يرى مبالغ تبدأ من 100 */
+        /* HM-SNAP-MODE: زائر سناب (نفس مفتاح gift.js) يرى أزراراً بأسماء تبدأ من 40، والمختار 120 */
         var SNAP_ON = true; /* نفس مفتاح الإيقاف في gift.js */
         if (!SNAP_ON || /[?&]hm_snap=0(&|$)/.test(location.search)) throw 0;
         var sv = JSON.parse(localStorage.getItem('hm_snap') || 'null');
         var snapUrl = /[?&](utm_source=snap(chat)?(&|$)|sccid=|hm_snap=1(&|$))/i.test(location.search);
-        if (snapUrl || (sv && sv.ts && Date.now() - sv.ts < 24 * 3600e3)) amts = [100, 200, 300, 500, 1000];
+        if (snapUrl || (sv && sv.ts && Date.now() - sv.ts < 24 * 3600e3)) {
+          amts = [40, 80, 120, 500, 1000];
+          names = ['صدقة الفرد', 'عنك وعن زوجتك', 'عنك وعن والديك', 'عن أهل بيتك', 'سهم الجود'];
+          snapDef = 120;
+        }
       } catch (e) { /* المبالغ العادية */ }
-      amts.forEach(function (v) {
+      amts.forEach(function (v, i) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'quick-donation-amount';
         b.setAttribute('data-amount', v);
         b.setAttribute('aria-pressed', 'false');
-        b.setAttribute('aria-label', v + ' ريال');
+        b.setAttribute('aria-label', (names ? names[i] + ' ' : '') + v + ' ريال');
+        if (names) {
+          b.className += ' hm-qd-named';
+          var nm = document.createElement('span');
+          nm.className = 'hm-qd-name';
+          nm.textContent = names[i];
+          b.appendChild(nm);
+        }
         var s = document.createElement('span');
-        s.textContent = String(v);
+        s.textContent = names ? v + ' ريال' : String(v);
+        if (names) s.className = 'hm-qd-amt';
         b.appendChild(s);
-        if (riyal) {
+        if (riyal && !names) {
           var c = riyal.cloneNode(true);
           c.removeAttribute('width');
           c.removeAttribute('height');
@@ -1150,6 +1167,7 @@ x.send();
       var ov = M.closest('.quick-donation-overlay');
       if (ov && window.MutationObserver) new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['class', 'aria-hidden'] });
       body.insertBefore(box, custom);
+      if (snapDef && (!inp.value || inp.value === '0')) setVal(snapDef); /* زائر سناب: الخانة تبدأ بالمبلغ المختار */
       sync();
 
       var pay = document.createElement('div');

@@ -217,40 +217,22 @@
 
   /* ======================= HM-SNAP-MODE: زوار إعلانات سناب ======================= */
   /* زائر جاء من سناب (utm_source=snapchat أو ScCid أو hm_snap=1) يبقى 24 ساعة في «وضع سناب»:
-     أزرار 120/200/300/500، وأقل مبلغ 89 ريال للمشروع، وفحص السلة قبل الدفع.
-     صفحة umrah وحدها: خمسة أسهم بأسماء (HM-SNAP-UMRAH).
+     لكل مشروع مجموعة أزرار خاصة (SNAP_SETS) وأقل مبلغ = أقل زر فيها، والتبرع السريع من 40 ريال.
+     مشروع غير موجود في SNAP_SETS يبقى بأزراره العادية وحد زد.
      hm_snap=0 في الرابط يلغي الوضع. SNAP_ON=false يوقفه كله. */
   var SNAP_ON = true;
-  var SNAP_KEY = 'hm_snap', SNAP_TTL = 24 * 3600e3, SNAP_MIN = 89;
-  var SNAP_AMTS = [120, 200, 300, 500], SNAP_DEF = 200;
-  /* HM-SNAP-UMRAH: صفحة «كفالة معتمر» فقط، لزائر سناب: خمسة أسهم بأسماء (اعتماد صاحب المتجر، خطة Fable) */
-  var SNAP_UMRAH = {slug: 'umrah', id: 'aff7738a-1b15-4899-b507-b49a37c15864', def: 330,
-    list: [[89, 'مساهمة في عمرة'], [178, 'سهمين'], [330, 'سهم الإحسان'], [1100, 'سهم الكرم'], [3650, 'كفالة كاملة لمعتمر']]};
-  function snapUmrah() {
-    var m = location.pathname.match(/^\/(?:[a-z]{2}\/)?products\/([^\/?#]+)\/?$/i);
-    if (!m) return false;
-    var s = m[1];
-    try { s = decodeURIComponent(s); } catch (e) { /* لا شيء */ }
-    if (s.toLowerCase() !== SNAP_UMRAH.slug) return false;
-    var f = document.querySelector('form[id^="product-form-"]');
-    var idEl = f && f.querySelector('#product-id');
-    var id = (idEl && idEl.value) || (f ? f.id.replace(/^product-form-/, '') : '');
-    return !id || id === SNAP_UMRAH.id;
-  }
-  function snapUmrahCss() {
-    if (document.getElementById('hm-su-css')) return;
-    var st = document.createElement('style');
-    st.id = 'hm-su-css';
-    st.textContent = '.product-shares.hm-su{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}' +
-      '.product-shares.hm-su{flex:1 1 100%!important;min-width:0!important;max-width:100%!important}' +
-      '.product-shares.hm-su>*{grid-column:1/-1;margin:0!important;width:auto!important;max-width:none!important}' +
-      '.product-shares.hm-su>.hm-snap-g{grid-column:auto}' +
-      '.product-shares.hm-su>.hm-snap-g.hm-su-full{grid-column:1/-1}' +
-      '.product-shares.hm-su .hm-snap-g label{width:100%;min-height:56px;height:auto;display:flex;align-items:center;justify-content:center;padding:8px 6px;white-space:normal;text-align:center}' +
-      '.product-shares.hm-su .hm-snap-g label>span{display:flex;flex-direction:column;line-height:1.35}' +
-      '.hm-su-n{font-weight:700;font-size:14px}.hm-su-a{font-size:13px;font-weight:400;opacity:.85}';
-    (document.head || document.documentElement).appendChild(st);
-  }
+  var SNAP_KEY = 'hm_snap', SNAP_TTL = 24 * 3600e3, SNAP_QUICK_MIN = 40;
+  /* m = أقل مبلغ لزائر سناب، d = الزر المختار تلقائياً، a = الأزرار [الاسم، المبلغ] */
+  var SNAP_SETS = {
+    'mushaf': {m: 40, d: 120, a: [['مصحف', 40], ['مصحفين', 80], ['3 مصاحف', 120], ['20 مصحف', 800], ['50 مصحف', 2000]]},
+    'water-pilgrims': {m: 40, d: 100, a: [['اسقِ 40 حاج', 40], ['اسقي 80 حاج', 80], ['100 حاج', 100], ['200 حاج', 200], ['500 حاج', 500]]},
+    'iftar-haram': {m: 40, d: 100, a: [['4 صائمين', 40], ['8 صائمين', 80], ['10 صائمين', 100], ['20 صائم', 200], ['50 صائم', 500]]},
+    'wheelchair': {m: 38, d: 150, a: [['سهم المشاركة', 38], ['سهمين', 76], ['150 ريال', 150], ['عربة لحاج', 250], ['عربتان', 500]]},
+    'three-goods': {m: 45, d: 135, a: [['هدية حاج', 45], ['هدية ل 2 حجاج', 90], ['هدية 3 حجاج', 135], ['هدية 5 حجاج', 225], ['هدية 10 حجاج', 450]]},
+    'water-cooler': {m: 56, d: 280, a: [['سهم الفرد', 56], ['سهمين', 112], ['5 أسهم', 280], ['عنك وعن والديك', 2500], ['سهم الجود', 5000]]},
+    'umrah': {m: 89, d: 330, a: [['مساهمة في عمرة', 89], ['سهمين', 178], ['سهم الإحسان', 330], ['سهم الكرم', 1100], ['كفالة كاملة لمعتمر', 3650]]},
+    'umrah-badal-share': {m: 500, d: 500, a: [['عمرة بدل', 500], ['عمرة عن والديك', 1000]]}
+  };
   var snapCache = null;
   function snapOn() {
     if (!SNAP_ON) return false;
@@ -262,123 +244,94 @@
     snapCache = hit || !!lsGet(SNAP_KEY, SNAP_TTL);
     return snapCache;
   }
-  function effMin(m) {
+  /* مجموعة سناب لمشروع (بالرابط المختصر)، أو null لغير زائر سناب أو لمشروع خارج القائمة */
+  function snapSet(slug) {
+    return snapOn() && slug && SNAP_SETS.hasOwnProperty(slug) ? SNAP_SETS[slug] : null;
+  }
+  /* الرابط المختصر للمشروع الأقرب لعنصر: بطاقة في الرئيسية، وإلا صفحة المشروع نفسها */
+  function slugNear(el) {
+    var c = el && el.closest ? el.closest('.product-inner') : null;
+    var a = c ? c.querySelector('a[href*="/products/"]') : null;
+    var m = a ? (a.getAttribute('href') || '').match(/\/products\/([^\/?#]+)/) : null;
+    if (!m) return pageSlug();
+    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+  }
+  function effMin(m, slug) {
     m = m || MIN_FLOOR;
-    return snapOn() ? Math.max(m, SNAP_MIN) : m;
+    var s = snapSet(slug);
+    return s ? Math.max(m, s.m) : m;
+  }
+  /* شكل أزرار سناب: شبكة عمودين، الاسم فوق والمبلغ تحته، والزر الأخير بعرض السطر إن كان العدد فردياً */
+  function snapCss() {
+    if (document.getElementById('hm-snap-css')) return;
+    var B = 'html body .product-shares.hm-snap-b', L = B + ' label.custom-checkbox-label';
+    var st = h('style');
+    st.id = 'hm-snap-css';
+    st.textContent =
+      B + '{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:0!important;gap:10px!important;width:100%!important;max-width:none!important;margin:0 0 12px!important;padding:0!important;height:auto!important;align-content:start!important}' +
+      B + '.single{flex:0 0 100%!important}' +
+      B + '.card-share{flex:0 0 auto!important}' +
+      B + ' .form-group{display:block!important;width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;float:none!important;margin:0!important;padding:0!important}' +
+      B + ' .form-group:last-child:nth-child(odd){grid-column:1/-1!important}' +
+      B + ' .checkbox-container{display:block!important;position:relative!important;width:100%!important;margin:0!important;padding:0!important}' +
+      B + ' input[name="qnty_choose"]{position:absolute!important;top:0!important;left:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;z-index:2!important;cursor:pointer!important;-webkit-appearance:none!important;appearance:none!important}' +
+      L + '{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:100%!important;height:auto!important;min-height:66px!important;margin:0!important;padding:10px 8px!important;border:1.5px solid #E3E7E5!important;border-radius:14px!important;background:#fff!important;box-shadow:none!important;text-align:center!important;white-space:normal!important;cursor:pointer!important}' +
+      L + '::before,' + L + '::after{display:none!important;content:none!important}' +
+      L + '>span{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;margin:0!important;padding:0!important}' +
+      L + ' .hm-sn{display:block!important;color:#A8864A!important;font-size:16px!important;font-weight:700!important;line-height:1.45!important}' +
+      L + ' .hm-sa{display:block!important;color:#6B7280!important;font-size:13px!important;font-weight:500!important;line-height:1.4!important}' +
+      B + ' input[name="qnty_choose"]:checked+label.custom-checkbox-label{border-color:#0E6B58!important;box-shadow:inset 0 0 0 1px #0E6B58!important;background:#fff!important}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  /* نص الزر: الاسم في سطر والمبلغ «89 ريال» تحته. إن كان الاسم هو المبلغ نفسه يُكتب مرة واحدة */
+  function snapLabel(sp, a) {
+    var amt = a[1] + ' ريال';
+    sp.textContent = '';
+    if (a[0] !== amt) { sp.appendChild(h('span', 'hm-sn', a[0])); sp.appendChild(document.createTextNode(' ')); }
+    sp.appendChild(h('span', a[0] !== amt ? 'hm-sa' : 'hm-sn', amt));
   }
   function snapUnhide() { try { document.documentElement.classList.remove('hm-sw'); } catch (e) { /* لا شيء */ } }
 
-  /* يغيّر أزرار المبالغ الموجودة إلى مبالغ سناب بنفس شكل القالب */
+  /* يبدّل أزرار المبالغ إلى مجموعة سناب الخاصة بالمشروع، بنفس شكل القالب */
   function snapShares() {
     var boxes = document.querySelectorAll('.product-shares');
-    var done = false;
+    var left = false;
     for (var i = 0; i < boxes.length; i++) {
       var box = boxes[i];
-      if (box.querySelector('.hm-snap-g')) { done = true; continue; }
+      if (box.querySelector('.hm-snap-g')) continue;
+      var set = snapSet(slugNear(box));
+      if (!set) continue; /* مشروع خارج القائمة: تبقى أسهمه العادية */
       var groups = box.querySelectorAll('.form-group');
       var first = null;
       for (var g = 0; g < groups.length; g++) if (groups[g].querySelector('input[name="qnty_choose"]')) { first = groups[g]; break; }
-      if (!first) continue;
+      if (!first) { left = true; continue; } /* القالب لم يرسم الأزرار بعد */
       var single = box.classList.contains('single');
-      var um = single && snapUmrah();
-      var amts = um ? SNAP_UMRAH.list : SNAP_AMTS;
-      var defV = um ? SNAP_UMRAH.def : SNAP_DEF;
-      if (um) { snapUmrahCss(); box.classList.add('hm-su'); }
       for (var g2 = 0; g2 < groups.length; g2++) if (groups[g2].querySelector('input[name="qnty_choose"]')) groups[g2].parentNode.removeChild(groups[g2]);
-      for (var k = 0; k < amts.length; k++) {
-        var v = um ? amts[k][0] : amts[k];
+      snapCss();
+      box.classList.add('hm-snap-b');
+      var defInp = null;
+      for (var k = 0; k < set.a.length; k++) {
+        var v = set.a[k][1];
         var grp = first.cloneNode(true);
-        grp.className += ' hm-snap-g' + (um && k === amts.length - 1 ? ' hm-su-full' : '');
+        grp.className += ' hm-snap-g';
         var inp = grp.querySelector('input[name="qnty_choose"]');
         inp.value = String(v);
         inp.checked = false;
         inp.removeAttribute('checked');
         inp.setAttribute('oninput', single ? 'getAmount(' + v + ')' : 'getAmountProductCard(this,' + v + ')');
         var sp = grp.querySelector('label span') || grp.querySelector('label');
-        if (sp) {
-          if (um) {
-            sp.textContent = '';
-            sp.appendChild(h('b', 'hm-su-n', amts[k][1]));
-            sp.appendChild(document.createTextNode(' '));
-            sp.appendChild(h('span', 'hm-su-a', v + ' ريال'));
-          } else sp.textContent = v + ' ريال';
-        }
+        if (sp) snapLabel(sp, set.a[k]);
         box.appendChild(grp);
+        if (v === set.d) defInp = inp;
       }
-      done = true;
-      if (single) {
-        var def = box.querySelector('input[name="qnty_choose"][value="' + defV + '"]');
-        if (def) {
-          def.checked = true;
-          try { if (typeof window.getAmount === 'function') window.getAmount(defV); } catch (e) { /* لا شيء */ }
-          var q = document.getElementById('product-quantity') || document.querySelector('input[name="quantity"].qty');
-          if (q) { q.value = String(defV); try { q.dispatchEvent(new Event('change', {bubbles: true})); } catch (e) { /* لا شيء */ } }
-        }
+      /* الزر المختار والخانة في صفحة المشروع فقط: أزرار بطاقات الرئيسية كلها مجموعة واحدة، فلا يبقى مختاراً إلا زر واحد في الصفحة */
+      if (defInp && single) {
+        defInp.checked = true;
+        var q = document.getElementById('product-quantity') || document.querySelector('input[name="quantity"].qty');
+        if (q) { q.value = String(set.d); try { q.dispatchEvent(new Event('change', {bubbles: true})); } catch (e) { /* لا شيء */ } }
       }
     }
-    if (done) snapUnhide();
-  }
-
-  /* صفحة السلة: لا يكمل الدفع إن كان أي مشروع أقل من SNAP_MIN (89 ريال) */
-  function snapCart() {
-    var bad = false, checked = false, dirty = false, dirtyN = 0, seq = 0;
-    function cartMsg(text) {
-      var el = document.getElementById('hm-snap-cart');
-      if (!text) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
-      var btn = document.querySelector('a.btn_checkout, .btn_checkout');
-      if (!el) {
-        if (!btn || !btn.parentNode) return;
-        el = h('div');
-        el.id = 'hm-snap-cart';
-        el.setAttribute('role', 'alert');
-        el.style.cssText = 'display:block;width:100%;margin:8px 0;color:#c62828;font-size:14px;font-weight:600;line-height:1.6;text-align:right;direction:rtl';
-        btn.parentNode.insertBefore(el, btn.nextSibling);
-      }
-      el.textContent = text;
-    }
-    function check(cb) {
-      var my = ++seq, fin = false;
-      function end(ok, isBad) { if (fin) return; fin = true; if (cb) cb(ok, isBad); }
-      try {
-        var c = window.zid && zid.store && zid.store.cart;
-        if (!c || typeof c.fetch !== 'function') { end(false); return; }
-        c.fetch().then(function (r) {
-          var ps = (r && r.data && r.data.cart && r.data.cart.products) || [], b2 = false;
-          for (var i = 0; i < ps.length; i++) if ((parseInt(ps[i].quantity, 10) || 0) < SNAP_MIN) b2 = true;
-          if (my === seq) { bad = b2; checked = true; if (!bad) cartMsg(''); }
-          end(true, b2);
-        }, function () { end(false); });
-      } catch (e) { end(false); }
-      setTimeout(function () { end(false); }, 2500); /* لا نقفل الدفع لو تأخر رد زد */
-    }
-    check();
-    setTimeout(check, 1500);
-    setTimeout(check, 4000);
-    document.addEventListener('change', function () {
-      dirty = true;
-      var d = ++dirtyN;
-      setTimeout(function () { check(function () { if (d === dirtyN) dirty = false; }); }, 1000);
-      setTimeout(check, 2500);
-    }, true);
-    document.addEventListener('click', function (e) {
-      var t = e.target;
-      var go = t && t.closest && t.closest('a.btn_checkout, .btn_checkout');
-      var ap = !go && t && t.closest && t.closest('#apple-pay-full-form, [id*="apple-pay"]');
-      if (!go && !ap) { setTimeout(check, 1200); return; }
-      function stop() { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
-      var msg = minText(SNAP_MIN) + ' لكل مشروع، عدّل المبلغ ثم أكمل';
-      if (ap) {
-        if (dirty) { stop(); cartMsg('لحظة من فضلك، ثم اضغط مرة أخرى'); return; }
-        if (checked && bad) { stop(); cartMsg(msg); }
-        return;
-      }
-      stop();
-      var href = go.getAttribute('href');
-      check(function (ok, isBad) {
-        if (ok && isBad) { cartMsg(msg); return; }
-        if (href) location.href = href;
-      });
-    }, true);
+    if (!left) snapUnhide();
   }
 
   function dev() {
@@ -1190,8 +1143,8 @@
     var showDesign = false;
     var total = opts.withAmount ? 3 : 2;
     var amounts = opts.withAmount ? readAmounts() : null;
-    var minA = effMin(MIN_FLOOR);
-    if (opts.withAmount) minAmount().then(function (m) { minA = effMin(m); });
+    var minA = effMin(MIN_FLOOR, st.p);
+    if (opts.withAmount) minAmount().then(function (m) { minA = effMin(m, st.p); });
 
     function go(n) { step = n; render(false); }
     function stepTitle() {
@@ -2244,11 +2197,11 @@
       var t = e.target;
       var qb = t && t.closest && t.closest('#quickDonationSubmit');
       if (qb) {
-        /* نافذة «التبرع السريع»: أقل مبلغ 35 ريال */
+        /* نافذة «التبرع السريع»: أقل مبلغ 35 ريال، ولزائر سناب 40 */
         var qi = document.getElementById('quickDonationInput');
         if (!qi) return;
         var qv = parseInt(toEn(qi.value || '').replace(/[^0-9]/g, ''), 10) || 0;
-        var qm = snapOn() ? SNAP_MIN : QUICK_MIN;
+        var qm = snapOn() ? SNAP_QUICK_MIN : QUICK_MIN;
         if (qv >= qm) { minMsg(qi, ''); return; }
         e.preventDefault();
         e.stopPropagation();
@@ -2261,11 +2214,13 @@
         var aq = document.getElementById('product-quantity');
         if (aq) {
           var av = parseInt(toEn(aq.value || '').replace(/[^0-9]/g, ''), 10) || 0;
-          if (av < SNAP_MIN) {
+          var asc = donateScope(aq);
+          var am = effMin(asc && minById[scopeId(asc)], pageSlug());
+          if (av < am) {
             e.preventDefault();
             e.stopPropagation();
             if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-            minMsg(aq, minText(SNAP_MIN));
+            minMsg(aq, minText(am));
             return;
           }
         }
@@ -2277,7 +2232,7 @@
       var raw = toEn(sc.q.value || '').replace(/[^0-9]/g, '');
       if (!raw && !snapOn()) return;
       var v = parseInt(raw, 10) || 0;
-      var m = effMin(minById[scopeId(sc)]);
+      var m = effMin(minById[scopeId(sc)], slugNear(b));
       if (v >= m) { minMsg(sc.q, ''); return; }
       e.preventDefault();
       e.stopPropagation();
@@ -2340,7 +2295,6 @@
         normalMin(); toastWording();
         if (snapOn()) {
           try { watch(snapShares); } catch (x) { snapUnhide(); }
-          if (/^\/cart(\/|$)/.test(path)) snapCart();
         }
       }
       if (!snapOn()) snapUnhide();
