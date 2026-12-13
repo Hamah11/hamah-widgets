@@ -230,7 +230,7 @@
     'wheelchair': {m: 38, d: 150, a: [['سهم المشاركة', 38], ['سهمين', 76], ['150 ريال', 150], ['عربة لحاج', 250], ['عربتان', 500]]},
     'three-goods': {m: 45, d: 135, a: [['هدية حاج', 45], ['هدية ل 2 حجاج', 90], ['هدية 3 حجاج', 135], ['هدية 5 حجاج', 225], ['هدية 10 حجاج', 450]]},
     'water-cooler': {m: 56, d: 280, a: [['سهم الفرد', 56], ['سهمين', 112], ['5 أسهم', 280], ['عنك وعن والديك', 2500], ['سهم الجود', 5000]]},
-    'umrah': {m: 89, d: 330, a: [['مساهمة في عمرة', 89], ['سهمين', 178], ['سهم الإحسان', 330], ['سهم الكرم', 1100], ['كفالة كاملة لمعتمر', 3650]]},
+    'umrah': {m: 89, d: 330, a: [['سهم الفرد', 89], ['سهمين', 178], ['سهم الإحسان', 330], ['سهم الكرم', 1100], ['كفالة معتمر', 3650]]},
     'umrah-badal-share': {m: 500, d: 500, a: [['عمرة بدل', 500], ['عمرة عن والديك', 1000]]}
   };
   var snapCache = null;
@@ -2412,4 +2412,53 @@
   window.HMGift = {complete: function () { complete(); }};   /* HM-RECEIPT: يفتح «أكمل هديتك» من بطاقة الإيصال */
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* HM-CARD-NO-GAP 2026-12-13 (الملف 266، خطة فابل، موافقة عبدالله 18:39):
+   بطاقات الفرص بطول واحد بلا فراغ أبيض: الأسهم تحت الوصف مباشرة، صف التبرع أسفل البطاقة،
+   واسم كل سهم في سطر واحد بخط يصغر تلقائياً عند الحاجة (16px حتى 12px). للزائر العادي (hm-sh-b) وسناب (hm-snap-b).
+   الإيقاف: احذف هذه الكتلة. */
+(function () {
+  try {
+    if (!document.getElementById('hm-card-no-gap')) {
+      var B = 'html body .nt_pr .product-inner.pr ';
+      var L = function (t) { return 'html body .nt_pr .product-shares.card-share.hm-sh-b label.custom-checkbox-label' + t + ',html body .nt_pr .product-shares.card-share.hm-snap-b label.custom-checkbox-label' + t; };
+      var css = B + '.product-info .product-info-footer{margin-top:12px!important;padding-top:0!important;flex:1 1 auto!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;min-height:0!important}' +
+        B + '.product-info-footer .product-shares.card-share{flex:0 0 auto!important}' +
+        B + '.product-info .product-info-footer::before{content:""!important;display:block!important;order:2!important;flex:1 1 0!important;min-height:0!important}' +
+        B + '.product-info-footer .product-card-donation-form-container{order:3!important;flex:0 0 auto!important}' +
+        L('') + '{padding-left:4px!important;padding-right:4px!important}' +
+        L('>span') + '{width:100%!important;min-width:0!important;max-width:100%!important}' +
+        L(' .hm-sn') + ',' + L(' .hm-sa') + '{max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}';
+      var s = document.createElement('style'); s.id = 'hm-card-no-gap'; s.textContent = css;
+      (document.head || document.documentElement).appendChild(s);
+    }
+  } catch (e) {}
+  /* HM-SHARE-FIT: يصغّر خط أسماء أسهم البطاقة معاً حتى تدخل كلها في سطر واحد */
+  var MAX = 16, MIN = 12, STEP = 0.5, timer = 0;
+  function setF(els, f) { for (var i = 0; i < els.length; i++) els[i].style.setProperty('font-size', f + 'px', 'important'); }
+  function over(els) { for (var i = 0; i < els.length; i++) if (els[i].scrollWidth > els[i].clientWidth + 1) return true; return false; }
+  function fit() {
+    timer = 0;
+    try {
+      var boxes = document.querySelectorAll('.nt_pr .product-shares.card-share.hm-sh-b, .nt_pr .product-shares.card-share.hm-snap-b');
+      for (var b = 0; b < boxes.length; b++) {
+        var box = boxes[b], els = box.querySelectorAll('.hm-sn');
+        if (!els.length || !box.clientWidth) continue;
+        var key = box.clientWidth + '|' + els.length + '|' + box.textContent;
+        if (box.getAttribute('data-hm-fit') === key) continue;
+        var f = MAX; setF(els, f);
+        while (f > MIN && over(els)) { f -= STEP; setF(els, f); }
+        box.setAttribute('data-hm-fit', key);
+      }
+    } catch (e) {}
+  }
+  function later() { if (!timer) timer = setTimeout(fit, 80); }
+  function redo() { var d = document.querySelectorAll('[data-hm-fit]'); for (var i = 0; i < d.length; i++) d[i].removeAttribute('data-hm-fit'); later(); }
+  later();
+  document.addEventListener('DOMContentLoaded', later);
+  window.addEventListener('load', redo);
+  window.addEventListener('resize', later);
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(redo); } catch (e) {}
+  if (window.MutationObserver) new MutationObserver(later).observe(document.documentElement, {childList: true, subtree: true});
 })();
