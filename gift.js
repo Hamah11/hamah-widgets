@@ -2413,3 +2413,20 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* HM-CARD-NO-GAP 2026-12-13: الأسهم تحت وصف البطاقة مباشرة بلا فراغ أبيض، وصف التبرع يبقى أسفل البطاقة،
+   وحجز سطرين للاسم وسطرين للوصف من 768px. للزائر العادي وسناب. خطة فابل (الملف 266). الإيقاف: احذف هذه الكتلة. */
+(function () {
+  try {
+    if (document.getElementById('hm-card-no-gap')) return;
+    var css = 'html body .nt_pr .product-inner.pr .product-info .product-info-footer{margin-top:12px!important;padding-top:0!important;flex:1 1 auto!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;min-height:0!important}' +
+      'html body .nt_pr .product-inner.pr .product-info-footer .product-shares.card-share{flex:0 0 auto!important}' +
+      'html body .nt_pr .product-inner.pr .product-info .product-info-footer::before{content:""!important;display:block!important;order:2!important;flex:1 1 0!important;min-height:0!important}' +
+      'html body .nt_pr .product-inner.pr .product-info-footer .product-card-donation-form-container{order:3!important;flex:0 0 auto!important}' +
+      '@media (min-width:768px){html body .nt_pr .product-inner.pr .product-image h3.product-title{box-sizing:content-box!important;min-height:2.7em!important}' +
+      'html body .nt_pr .product-inner.pr .product-info .hm-card-desc{min-height:3.2em!important}' +
+      'html body .nt_pr .product-inner.pr .product-info:not(:has(.hm-card-desc)) .product-info-footer{margin-top:calc(3.04rem + 18px)!important}}';
+    var s = document.createElement('style'); s.id = 'hm-card-no-gap'; s.textContent = css;
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
