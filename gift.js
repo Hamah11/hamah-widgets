@@ -2419,6 +2419,7 @@
    واسم كل سهم في سطر واحد بخط يصغر تلقائياً عند الحاجة (16px حتى 12px). للزائر العادي (hm-sh-b) وسناب (hm-snap-b).
    الإيقاف: احذف هذه الكتلة. */
 (function () {
+  if (window.__hmShareFit) return; window.__hmShareFit = 1;
   try {
     if (!document.getElementById('hm-card-no-gap')) {
       var B = 'html body .nt_pr .product-inner.pr ';
