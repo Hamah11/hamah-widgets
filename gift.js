@@ -550,6 +550,9 @@
     var r = [
       // إخفاء إهداء زد الجاهز (قرار الجمعية)
       'a[id^="btnVisibleGiftForm-"],#gift_card_preview_modal,.nt_pr .product-inner .product-inner-add-cart a.single_add_to_cart_button.small-add-to-cart[id^="btnVisibleGiftForm-"]{display:none' + I + '}',
+      // HM-BTN-CENTER: توسيط نص «تبرع الآن» في السلة وصفحة المشروع (القالب يرفع النص) — مراجعة Fable 2026-12-14
+      'a.btn_checkout.button,.single-product-template a#add.single_add_to_cart_button{display:flex' + I + ';align-items:center' + I + ';justify-content:center' + I + '}',
+      '.single-product-template a#add.single_add_to_cart_button>i{display:none' + I + '}',
       '.hmg-mourn{display:flex;gap:10px;margin:10px 0}',
       '.hmg-ov .hmg-mz{flex:1 1 0;border:2px solid transparent' + I + ';border-radius:10px;padding:4px' + I + ';background:none' + I + ';cursor:pointer;text-align:center;font:inherit;color:inherit}',
       '.hmg-ov .hmg-mz.on{border-color:' + C1 + I + '}',
