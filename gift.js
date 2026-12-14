@@ -256,10 +256,28 @@
     if (!m) return pageSlug();
     try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
   }
+  /* ======================= HM-META-MODE: زوار ميتا وواتساب ======================= */
+  /* زائر جاء من إعلانات ميتا أو روابط واتساب (utm_source=meta/facebook/fb/instagram/ig/whatsapp/wa/messenger/msg/an/audience_network/threads،
+     أو fbclid، أو hm_meta=1) يبقى 24 ساعة في «وضع ميتا»: أقل مبلغ 15 ريال (أو حد المشروع إن كان أعلى).
+     لا يغيّر الأزرار ولا قسم «زِد أجرك» في السلة. hm_meta=0 يلغي الوضع. META_ON=false يوقفه كله. */
+  var META_ON = true;
+  var META_KEY = 'hm_meta', META_TTL = 24 * 3600e3, META_MIN = 15;
+  var metaCache = null;
+  function metaOn() {
+    if (!META_ON) return false;
+    if (metaCache !== null) return metaCache;
+    var s = location.search || '';
+    if (/[?&]hm_meta=0(&|$)/.test(s)) { lsDel(META_KEY); metaCache = false; return false; }
+    var hit = /[?&](utm_source=(meta|facebook|fb|instagram|ig|whatsapp|wa|messenger|msg|an|audience_network|threads)(&|$)|fbclid=|hm_meta=1(&|$))/i.test(s);
+    if (hit) lsSet(META_KEY, {ts: Date.now()});
+    metaCache = hit || !!lsGet(META_KEY, META_TTL);
+    return metaCache;
+  }
   function effMin(m, slug) {
     m = m || MIN_FLOOR;
     var s = snapSet(slug);
-    return s ? Math.max(m, s.m) : m;
+    var r = s ? Math.max(m, s.m) : m;
+    return metaOn() ? Math.max(r, META_MIN) : r;
   }
   /* شكل أزرار الأسهم (لكل الزوار، الصنف hm-sh-b): شبكة عمودين، الاسم فوق والمبلغ تحته، والزر الأخير بعرض السطر إن كان العدد فردياً */
   function snapCss() {
@@ -2311,7 +2329,7 @@
         return;
       }
       var ap = t && t.closest && t.closest('.apple-pay, #apple-pay-full-form');
-      if (ap && snapOn() && !/^\/cart(\/|$)/.test(location.pathname)) {
+      if (ap && (snapOn() || metaOn()) && !/^\/cart(\/|$)/.test(location.pathname)) {
         var aq = document.getElementById('product-quantity');
         if (aq) {
           var av = parseInt(toEn(aq.value || '').replace(/[^0-9]/g, ''), 10) || 0;
