@@ -2447,7 +2447,7 @@
       '@media (min-width:768px){.cart__footer.hm-aj-in>.row{align-items:flex-end}' +
       '.cart__footer.hm-aj-in #hm-ajrak{margin:0!important}' +
       '.cart__footer.hm-aj-in>.row>div>a.btn_checkout{margin-bottom:0!important}' +
-      '.cart__footer.hm-aj-in>.row>div>div:last-child:empty,.cart__footer.hm-aj-in>.row>div>div:last-child{margin-top:0!important}}' +
+      '.cart__footer.hm-aj-in>.row>div>div:last-child{margin-top:0!important}}' +
       '#hm-ajrak .hm-aj-link{background:none!important;border:0!important;padding:0 4px!important;color:#116661!important;text-decoration:underline;font-size:13px!important;text-transform:none!important;height:auto}';
     (document.head || document.documentElement).appendChild(s);
   }
@@ -2714,6 +2714,15 @@
       }
     }
     window.__hmAjPlace = place;
+    /* القالب يعيد رسم أسفل السلة عند تغيير الكمية أو الحذف: نعيد الصندوق لمكانه بعدها */
+    try {
+      if (typeof window.cartProductsHtmlChanged === 'function' && !window.cartProductsHtmlChanged.__hmAj) {
+        var orig = window.cartProductsHtmlChanged;
+        var wrapped = function () { var r = orig.apply(this, arguments); try { place(); } catch (e) { /* لا شيء */ } return r; };
+        wrapped.__hmAj = 1;
+        window.cartProductsHtmlChanged = wrapped;
+      }
+    } catch (e) { /* لا شيء */ }
     place();
     if (saved && saved.slug) {
       rows.forEach(function (R) {
