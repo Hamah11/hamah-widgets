@@ -2441,7 +2441,7 @@
       var c = r && r.data && r.data.cart;
       if (!c) return null;
       var t = c.total && c.total.value !== undefined ? c.total.value : c.total_value;
-      return {products: c.products || [], total: Number(t) || 0};
+      return {products: c.products || [], total: Number(t) || 0, reserved: !!c.is_reserved};
     }).catch(function () { return null; });
   }
   /* يعيد رسم صفوف السلة والمجموع بنفس طريقة القالب (cartProductsHtmlChanged) */
@@ -2617,10 +2617,14 @@
       if (busy) return;
       lock(true); R.msg.style.display = 'none';
       var p = R.p;
-      removeAdded(R).then(function (ok) {
-        if (!ok) throw {hmQuiet: 1};
-        R.added = null;
-        return ajAddProduct(p.id, amt);
+      /* زد نفسها تعيد تحميل الصفحة عند رفض الإضافة لسلة محجوزة، فنفحص الحجز قبل الطلب حتى تبقى الرسالة ظاهرة */
+      ajCart().then(function (c0) {
+        if (c0 && c0.reserved) return {status: 'error', data: {code: 'ERROR_CART_IS_RESERVED'}};
+        return removeAdded(R).then(function (ok) {
+          if (!ok) throw {hmQuiet: 1};
+          R.added = null;
+          return ajAddProduct(p.id, amt);
+        });
       }).then(function (res) {
         if (res && res.status === 'success') return ajCart().then(function (c) {
           var it = c && findItem(c, p);
@@ -2646,7 +2650,11 @@
     function undoAdd(R) {
       if (busy) return;
       lock(true);
-      removeAdded(R).then(function (ok) {
+      ajCart().then(function (c0) {
+        if (c0 && c0.reserved) { reserved(R); return null; }
+        return removeAdded(R);
+      }).then(function (ok) {
+        if (ok === null) return;
         if (ok) { R.added = null; clearOn(R); R.msg.style.display = 'none'; return ajRefresh(); }
         msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66');
       }).catch(function () { msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66'); })
