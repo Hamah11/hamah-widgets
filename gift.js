@@ -2406,6 +2406,7 @@
   function start() {
     try {
       css();
+      metaOn(); /* يحفظ علامة ميتا/واتساب (أو يلغيها بـ hm_meta=0) عند فتح أي صفحة، لا عند الضغط فقط */
       var path = location.pathname;
       var tm = path.match(THANK_PATH_RX);
       var handled = onHash();
