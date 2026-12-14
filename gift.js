@@ -2450,6 +2450,8 @@
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.html !== undefined && j.html !== null && typeof window.cartProductsHtmlChanged === 'function') {
+          /* مثل القالب: تحديث cartObj ونموذج Apple Pay بالمجموع الجديد */
+          try { if (j.cart && typeof window.cartLoadEmbeddedForm === 'function') { window.cartObj = j.cart; window.cartLoadEmbeddedForm(); } } catch (e) { /* لا شيء */ }
           window.cartProductsHtmlChanged(j.html, j.cart);
           try { if (typeof window.fetchCart === 'function') window.fetchCart(); } catch (e) { /* شارة السلة فقط */ }
           return true;
@@ -2560,7 +2562,7 @@
       var ir = h('div'); ir.style.cssText = 'display:none;gap:8px;margin-top:8px;align-items:stretch';
       var inp = h('input'); inp.type = 'text'; inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('autocomplete', 'off');
       inp.placeholder = 'اكتب المبلغ (' + min + ' ريال أو أكثر)';
-      inp.style.cssText = 'flex:1;min-width:0;height:44px;border:1px solid #D5E6DF;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;background:#fff;direction:rtl;box-sizing:border-box';
+      inp.style.cssText = 'flex:1;min-width:0;height:44px;border:1px solid #D5E6DF;border-radius:10px;padding:0 12px;font-size:16px;font-family:inherit;background:#fff;direction:rtl;box-sizing:border-box';
       var go = btn('hm-aj-go', 'أضف', function () {
         var v = parseInt(toEn(inp.value).replace(/[^0-9]/g, ''), 10);
         if (!v || v < min) { msg(R, 'أقل مبلغ لهذا المشروع ' + min + ' ريال', '#C0392B'); return; }
@@ -2595,7 +2597,9 @@
     }
     function reserved(R) {
       var go = btn('hm-aj-link', 'إكمال التبرع', function () {
-        var a = document.querySelector('a.btn_checkout[href*="/checkout"]') || document.querySelector('a.btn_checkout');
+        var as = document.querySelectorAll('a.btn_checkout'), a = null;
+        for (var i = 0; i < as.length; i++) if (as[i].offsetParent) { a = as[i]; break; }
+        if (!a) a = as[0] || null;
         if (a && a.href) location.href = a.href;
       });
       go.style.color = '#8A6D0B'; go.style.setProperty('color', '#8A6D0B', 'important');
@@ -2604,6 +2608,14 @@
     function removeAdded(R) {
       if (!R.added) return Promise.resolve(true);
       var it = R.added;
+      /* لا نعرف رقم السطر في السلة: نبحث عنه أولاً، ولا نقول «تم» والمبلغ باقٍ */
+      if (!it.id) return ajCart().then(function (c) {
+        if (!c) return false;
+        var x = findItem(c, R.p);
+        if (!x) return true;
+        R.added = {id: x.id, pid: x.product_id, amt: it.amt};
+        return removeAdded(R);
+      });
       return Promise.resolve(zid.store.cart.removeProduct(it.id, it.pid)).catch(function () {})
         .then(function () { return ajCart(); })
         .then(function (c) {
@@ -2645,7 +2657,11 @@
         if (ajIsReserved(res)) reserved(R); else msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66');
       }).catch(function (e) {
         if (ajIsReserved(e)) reserved(R); else msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66');
-      }).then(function () { lock(false); });
+      }).then(function () {
+        /* تبديل فشل بعد حذف القديم: لا زر مظلل، والمجموع من زد */
+        if (!R.added) { clearOn(R); ajRefresh(); }
+        lock(false);
+      });
     }
     function undoAdd(R) {
       if (busy) return;
@@ -2656,8 +2672,8 @@
       }).then(function (ok) {
         if (ok === null) return;
         if (ok) { R.added = null; clearOn(R); R.msg.style.display = 'none'; return ajRefresh(); }
-        msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66');
-      }).catch(function () { msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66'); })
+        msg(R, 'تعذّر التراجع، حاول مرة أخرى', '#5F6B66');
+      }).catch(function () { msg(R, 'تعذّر التراجع، حاول مرة أخرى', '#5F6B66'); })
         .then(function () { lock(false); });
     }
     /* للاختبار اليدوي: يعرض حالة النجاح دون طلب حقيقي */
