@@ -262,6 +262,8 @@
      لا يغيّر الأزرار ولا قسم «زِد أجرك» في السلة. hm_meta=0 يلغي الوضع. META_ON=false يوقفه كله. */
   var META_ON = true;
   var META_KEY = 'hm_meta', META_TTL = 24 * 3600e3, META_MIN = 15;
+  /* مشاريع إعلاناتها تذكر «بـ10 ريالات»: لا يُرفع حدها لزائر ميتا (قرار عبدالله 14 ديسمبر) */
+  var META_SKIP = {'water-pilgrims': 1, 'iftar-haram': 1};
   var metaCache = null;
   function metaOn() {
     if (!META_ON) return false;
@@ -277,7 +279,7 @@
     m = m || MIN_FLOOR;
     var s = snapSet(slug);
     var r = s ? Math.max(m, s.m) : m;
-    return metaOn() ? Math.max(r, META_MIN) : r;
+    return metaOn() && !(slug && META_SKIP[slug]) ? Math.max(r, META_MIN) : r;
   }
   /* شكل أزرار الأسهم (لكل الزوار، الصنف hm-sh-b): شبكة عمودين، الاسم فوق والمبلغ تحته، والزر الأخير بعرض السطر إن كان العدد فردياً */
   function snapCss() {
