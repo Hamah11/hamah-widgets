@@ -2412,7 +2412,7 @@
   var AJRAK_ON = true;
   /* فترة التجربة: القسم يظهر فقط لمن فتح رابطاً فيه hm_ajrak=1 (يُحفظ 7 أيام)، و hm_ajrak=0 يلغيه.
      بعد نجاح التجارب: AJRAK_GATE=false فيظهر للجميع. */
-  var AJRAK_GATE = true, AJRAK_KEY = 'hm_ajrak', AJRAK_TTL = 7 * 24 * 3600e3;
+  var AJRAK_GATE = false, AJRAK_KEY = 'hm_ajrak', AJRAK_TTL = 7 * 24 * 3600e3;
   function ajrakAllowed() {
     if (!AJRAK_GATE) return true;
     var s = location.search || '';
@@ -2510,6 +2510,36 @@
     return pr.then(function (r) { done(); return r; }, function (e) { done(); throw e; });
   }
 
+  /* HM-CART-TEXT: نصوص سلة أوضح للمتبرع (قرار عبدالله 14 ديسمبر): بلا «المجموع الفرعي ( منتج N )»،
+     بلا عنوان «قيمة التبرع» الفارغ، و«المجموع:» تصير «إجمالي تبرعك:». لكل الزوار في /cart/view فقط. */
+  var CART_TEXT_ON = true;
+  function cartText() {
+    if (!CART_TEXT_ON || window.__hmCartText) return;
+    if (!/^\/cart\/view\/?$/.test(location.pathname)) return;
+    window.__hmCartText = 1;
+    var st = document.createElement('style'); st.id = 'hm-cart-text';
+    st.textContent = '.cart_total_sub_totals,.cart_total_sub_totals+br{display:none!important}' +
+      '.cart_header .col-3.tc.tr_md{visibility:hidden!important}';
+    (document.head || document.documentElement).appendChild(st);
+    var busyT = false;
+    function relabel() {
+      if (busyT) return; busyT = true;
+      try {
+        var els = document.querySelectorAll('.cart_total_total .col-auto, .cart_total_total strong');
+        for (var i = 0; i < els.length; i++) {
+          var ns = els[i].childNodes;
+          for (var j = 0; j < ns.length; j++) {
+            if (ns[j].nodeType === 3 && /المجموع\s*:/.test(ns[j].nodeValue)) ns[j].nodeValue = ns[j].nodeValue.replace(/المجموع\s*:/, 'إجمالي تبرعك:');
+          }
+        }
+      } catch (e) { /* لا شيء */ }
+      busyT = false;
+    }
+    relabel();
+    var t = 0;
+    if (window.MutationObserver) new MutationObserver(function () { if (!t) t = setTimeout(function () { t = 0; relabel(); }, 60); })
+      .observe(document.body || document.documentElement, {childList: true, subtree: true});
+  }
   function ajrak() {
     if (!AJRAK_ON || window.__hmAjrak || !ajrakAllowed()) return;
     if (!/^\/cart\/view\/?$/.test(location.pathname)) return;
@@ -2742,6 +2772,7 @@
       if (!/^\/(checkout|payment|auth)(\/|$)/.test(path)) {
         normalMin(); toastWording();
         try { ajrak(); } catch (xa) { /* السلة تبقى كما هي */ }
+        try { cartText(); } catch (xc) { /* لا شيء */ }
         if (snapOn()) {
           try { watch(snapShares); } catch (x) { snapUnhide(); }
         } else if (NORM_LOOK) {
