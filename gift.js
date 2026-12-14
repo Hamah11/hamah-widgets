@@ -2408,6 +2408,16 @@
      الإضافة تتم بـ zid.store.cart.addProduct، والتراجع بـ removeProduct، وتحديث السلة بـ html-view الخاص بالقالب.
      AJRAK_ON=false يوقفه كله. لا يعمل في الدفع. */
   var AJRAK_ON = true;
+  /* فترة التجربة: القسم يظهر فقط لمن فتح رابطاً فيه hm_ajrak=1 (يُحفظ 7 أيام)، و hm_ajrak=0 يلغيه.
+     بعد نجاح التجارب: AJRAK_GATE=false فيظهر للجميع. */
+  var AJRAK_GATE = true, AJRAK_KEY = 'hm_ajrak', AJRAK_TTL = 7 * 24 * 3600e3;
+  function ajrakAllowed() {
+    if (!AJRAK_GATE) return true;
+    var s = location.search || '';
+    if (/[?&]hm_ajrak=0(&|$)/.test(s)) { lsDel(AJRAK_KEY); return false; }
+    if (/[?&]hm_ajrak=1(&|$)/.test(s)) { lsSet(AJRAK_KEY, {ts: Date.now()}); return true; }
+    return !!lsGet(AJRAK_KEY, AJRAK_TTL);
+  }
   var AJ_IMG = 'https://img.zid.store/img/fit=scale-down,width=120,height=120/https://media.zid.store/a2fcf162-43b5-476a-bdf9-09216baee072/';
   var AJ_LIST = [
     {slug: 'water-pilgrims', id: '5fe539cf-adaa-4ccc-bec1-9ca744e6bede', img: 'a030d0d0-112b-4fc0-8972-1fe53be1dfd7.jpg', name: 'اسقِ ضيوف الرحمن', line: 'كل ريال يسقي حاجاً'},
@@ -2493,7 +2503,7 @@
   }
 
   function ajrak() {
-    if (!AJRAK_ON || window.__hmAjrak) return;
+    if (!AJRAK_ON || window.__hmAjrak || !ajrakAllowed()) return;
     if (!/^\/cart\/view\/?$/.test(location.pathname)) return;
     window.__hmAjrak = 1;
     var saved = null;
