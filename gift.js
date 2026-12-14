@@ -2443,6 +2443,11 @@
       '#hm-ajrak .hm-aj-b:disabled{opacity:.55;cursor:default}' +
       '#hm-ajrak .hm-aj-go{height:44px;border-radius:10px!important;background:#116661!important;border:1px solid #116661!important;color:#fff!important;font-size:13px!important;font-weight:700!important;padding:0 18px!important;text-transform:none!important}' +
       '#hm-ajrak .hm-aj-go:disabled{opacity:.55;cursor:default}' +
+      '.cart__footer.hm-aj-in #hm-ajrak{margin:0 0 16px!important;max-width:none!important}' +
+      '@media (min-width:768px){.cart__footer.hm-aj-in>.row{align-items:flex-end}' +
+      '.cart__footer.hm-aj-in #hm-ajrak{margin:0!important}' +
+      '.cart__footer.hm-aj-in>.row>div>a.btn_checkout{margin-bottom:0!important}' +
+      '.cart__footer.hm-aj-in>.row>div>div:last-child:empty,.cart__footer.hm-aj-in>.row>div>div:last-child{margin-top:0!important}}' +
       '#hm-ajrak .hm-aj-link{background:none!important;border:0!important;padding:0 4px!important;color:#116661!important;text-decoration:underline;font-size:13px!important;text-transform:none!important;height:auto}';
     (document.head || document.documentElement).appendChild(s);
   }
@@ -2465,6 +2470,7 @@
           /* مثل القالب: تحديث cartObj ونموذج Apple Pay بالمجموع الجديد */
           try { if (j.cart && typeof window.cartLoadEmbeddedForm === 'function') { window.cartObj = j.cart; window.cartLoadEmbeddedForm(); } } catch (e) { /* لا شيء */ }
           window.cartProductsHtmlChanged(j.html, j.cart);
+          try { if (window.__hmAjPlace) window.__hmAjPlace(); } catch (e) { /* لا شيء */ }
           try { if (typeof window.fetchCart === 'function') window.fetchCart(); } catch (e) { /* شارة السلة فقط */ }
           return true;
         }
@@ -2691,7 +2697,24 @@
     /* للاختبار اليدوي: يعرض حالة النجاح دون طلب حقيقي */
     window.__hmAjrakApi = {rows: rows, showAdded: showAdded, reserved: reserved, setAdded: function (i, amt, id) { rows[i].added = {id: id, pid: ajNoDash(rows[i].p.id), amt: amt}; showAdded(rows[i], amt); }};
 
-    foot.parentNode.insertBefore(box, foot);
+    /* المكان: العمود الفارغ في أسفل السلة (يمين المجموع على الكمبيوتر، فوقه في الجوال). وإلا قبل أسفل السلة كما كان */
+    function place() {
+      var f = document.querySelector('.cart__footer') || foot;
+      var slot = null, cols = f.querySelectorAll('.row > div');
+      for (var i = 0; i < cols.length; i++) {
+        if (cols[i].parentNode.parentNode !== f) continue;
+        if (!cols[i].querySelector('.cart-totals-wrapper, a.btn_checkout') && !cols[i].textContent.trim()) { slot = cols[i]; break; }
+        if (cols[i].contains(box)) { slot = cols[i]; break; }
+      }
+      if (slot) {
+        if (box.parentNode !== slot) slot.appendChild(box);
+        f.classList.add('hm-aj-in');
+      } else if (!box.parentNode || !document.body.contains(box)) {
+        f.parentNode.insertBefore(box, f);
+      }
+    }
+    window.__hmAjPlace = place;
+    place();
     if (saved && saved.slug) {
       rows.forEach(function (R) {
         if (R.p.slug === saved.slug) { R.added = {id: saved.id, pid: ajNoDash(R.p.id), amt: saved.amt}; showAdded(R, saved.amt); }
