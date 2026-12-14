@@ -2403,6 +2403,266 @@
     return false;
   }
 
+  /* ===== HM-AJRAK: قسم «زِد أجرك» في السلة ===== */
+  /* في صفحة السلة فقط: يقترح مشروعين آخرين (غير الموجودين في السلة) بأزرار مبالغ سريعة.
+     الإضافة تتم بـ zid.store.cart.addProduct، والتراجع بـ removeProduct، وتحديث السلة بـ html-view الخاص بالقالب.
+     AJRAK_ON=false يوقفه كله. لا يعمل في الدفع. */
+  var AJRAK_ON = true;
+  var AJ_IMG = 'https://img.zid.store/img/fit=scale-down,width=120,height=120/https://media.zid.store/a2fcf162-43b5-476a-bdf9-09216baee072/';
+  var AJ_LIST = [
+    {slug: 'water-pilgrims', id: '5fe539cf-adaa-4ccc-bec1-9ca744e6bede', img: 'a030d0d0-112b-4fc0-8972-1fe53be1dfd7.jpg', name: 'اسقِ ضيوف الرحمن', line: 'كل ريال يسقي حاجاً'},
+    {slug: 'iftar-haram', id: '62678171-3eb3-4e05-a6cc-d8a3c3b77168', img: '474118b2-0309-4c5a-8135-c588e19de66f.jpg', name: 'فطّر صائماً بالحرم', line: 'كل 10 ريال تفطّر صائماً'},
+    {slug: 'mushaf', id: '998953ed-47d4-4bb6-b80b-c9708510c09d', img: 'f3ba5b4c-dbb0-4e22-b4d6-b1428a0df1e5.jpg', name: 'ورِّث مصحفاً باسمك', line: 'كل 40 ريالاً تُهدي ضيف الرحمن مصحفاً'},
+    {slug: 'wheelchair', id: 'ee1406d3-6af2-4295-9517-b44bf21d0cb9', img: '1681c57d-f538-432e-b6df-ff9e84ad4eaf.webp', name: 'توفير عربة لضيوف الرحمن', line: 'كل 250 ريالاً توفّر عربة لحاج'},
+    {slug: 'three-goods', id: 'a14be9ee-2fec-4421-a429-e1e25f7a979b', img: 'd66d4ae0-6682-4e78-89fa-e8579c2f8be8.webp', name: 'ثلاثية الإحسان لضيوف الرحمن', line: 'كل 45 ريالاً تُهدي حاجاً ماءً وطعاماً ومصحفاً'},
+    {slug: 'water-cooler', id: '0eeb6759-0720-423a-b050-f510667945da', img: 'bf83d744-109b-46be-94ff-aef97e1c0778.jpg', name: 'برّادة الجمعة', line: 'كل 56 ريالاً سهم في برّادة الجمعة'}
+  ];
+  var AJ_AMTS = [40, 20, 10];
+  var AJ_MSG_KEY = 'hm_ajrak_msg';
+
+  function ajNoDash(s) { return String(s || '').replace(/-/g, ''); }
+  function ajStyle() {
+    if (document.getElementById('hm-ajrak-css')) return;
+    var s = document.createElement('style'); s.id = 'hm-ajrak-css';
+    s.textContent = '#hm-ajrak{font-family:' + FONT + ';direction:rtl;text-align:right}' +
+      '#hm-ajrak button{font-family:inherit;cursor:pointer;margin:0;box-shadow:none}' +
+      '#hm-ajrak .hm-aj-b{height:44px;border-radius:10px!important;background:#fff!important;border:1px solid #116661!important;color:#116661!important;font-size:13px!important;font-weight:700!important;padding:0 4px!important;line-height:1.2;min-width:0;text-transform:none!important}' +
+      '#hm-ajrak .hm-aj-b.hm-aj-on{background:#116661!important;color:#fff!important}' +
+      '#hm-ajrak .hm-aj-b:disabled{opacity:.55;cursor:default}' +
+      '#hm-ajrak .hm-aj-go{height:44px;border-radius:10px!important;background:#116661!important;border:1px solid #116661!important;color:#fff!important;font-size:13px!important;font-weight:700!important;padding:0 18px!important;text-transform:none!important}' +
+      '#hm-ajrak .hm-aj-go:disabled{opacity:.55;cursor:default}' +
+      '#hm-ajrak .hm-aj-link{background:none!important;border:0!important;padding:0 4px!important;color:#116661!important;text-decoration:underline;font-size:13px!important;text-transform:none!important;height:auto}';
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  /* السلة من زد: {products:[{id,product_id,quantity}], total} أو null */
+  function ajCart() {
+    return zid.store.cart.fetch().then(function (r) {
+      var c = r && r.data && r.data.cart;
+      if (!c) return null;
+      var t = c.total && c.total.value !== undefined ? c.total.value : c.total_value;
+      return {products: c.products || [], total: Number(t) || 0};
+    }).catch(function () { return null; });
+  }
+  /* يعيد رسم صفوف السلة والمجموع بنفس طريقة القالب (cartProductsHtmlChanged) */
+  function ajRefresh() {
+    return fetch('/api/v1/cart/html-view?template=template_for_cart_products_list', {headers: {'custom-theme': '1'}, credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.html !== undefined && j.html !== null && typeof window.cartProductsHtmlChanged === 'function') {
+          window.cartProductsHtmlChanged(j.html, j.cart);
+          try { if (typeof window.fetchCart === 'function') window.fetchCart(); } catch (e) { /* شارة السلة فقط */ }
+          return true;
+        }
+        return false;
+      }).catch(function () { return false; });
+  }
+  function ajMin(p) {
+    return fetch('/api/v1/products/' + p.id, {credentials: 'same-origin'}).then(function (r) { return r.text(); })
+      .then(function (t) { var m = t.match(/"min_quantity_per_cart"\s*:\s*(\d+)/); return m ? Math.max(1, parseInt(m[1], 10)) : 10; })
+      .catch(function () { return 10; });
+  }
+  function ajIsReserved(x) {
+    var s = '';
+    try { s = typeof x === 'string' ? x : JSON.stringify(x) + ' ' + (x && x.message || ''); } catch (e) { s = String(x); }
+    return /ERROR_CART_IS_RESERVED/.test(s);
+  }
+  /* نموذج مخفي وقت الضغط فقط؛ أي عناصر أخرى بنفس المعرفات يعاد تسميتها مؤقتاً */
+  function ajAddProduct(pid, amt) {
+    var ids = ['product-id', 'product-quantity', 'auth'], held = [], fid = 'product-form-' + pid, old = document.getElementById(fid);
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    ids.forEach(function (id) {
+      var els = document.querySelectorAll('[id="' + id + '"]');
+      for (var i = 0; i < els.length; i++) { held.push([els[i], id]); els[i].id = id + '-hm-hold'; }
+    });
+    var f = document.createElement('form');
+    f.id = fid; f.style.display = 'none';
+    f.innerHTML = '<input type="hidden" id="product-id" name="product_id" value="' + pid + '">' +
+      '<input type="hidden" id="auth" value="">' +
+      '<input name="quantity" id="product-quantity" value="' + amt + '">';
+    document.body.appendChild(f);
+    function done() {
+      if (f.parentNode) f.parentNode.removeChild(f);
+      held.forEach(function (x) { x[0].id = x[1]; });
+    }
+    var pr;
+    try { pr = Promise.resolve(zid.store.cart.addProduct({formId: fid})); } catch (e) { pr = Promise.reject(e); }
+    return pr.then(function (r) { done(); return r; }, function (e) { done(); throw e; });
+  }
+
+  function ajrak() {
+    if (!AJRAK_ON || window.__hmAjrak) return;
+    if (!/^\/cart\/view\/?$/.test(location.pathname)) return;
+    window.__hmAjrak = 1;
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(AJ_MSG_KEY) || 'null'); sessionStorage.removeItem(AJ_MSG_KEY); } catch (e) { saved = null; }
+    var tries = 0;
+    (function wait() {
+      var foot = document.querySelector('.cart__footer');
+      if (foot && window.zid && zid.store && zid.store.cart) return ajInit(foot, saved);
+      if (++tries < 40) setTimeout(wait, 250);
+    })();
+  }
+
+  function ajInit(foot, saved) {
+    ajCart().then(function (cart) {
+      if (!cart || !cart.products.length) return;
+      if (document.getElementById('hm-ajrak')) return;
+      var inCart = {};
+      cart.products.forEach(function (p) { inCart[ajNoDash(p.product_id)] = 1; });
+      var list = [];
+      if (saved && saved.slugs) {
+        saved.slugs.forEach(function (sl) { AJ_LIST.forEach(function (p) { if (p.slug === sl) list.push(p); }); });
+      } else {
+        if (snapOn() && cart.total < 40) return;
+        AJ_LIST.forEach(function (p) { if (list.length < 2 && !inCart[ajNoDash(p.id)]) list.push(p); });
+      }
+      if (!list.length) return;
+      Promise.all(list.map(ajMin)).then(function (mins) { ajBuild(foot, list, mins, saved); });
+    });
+  }
+
+  function ajBuild(foot, list, mins, saved) {
+    ajStyle();
+    var box = h('div'); box.id = 'hm-ajrak';
+    box.style.cssText = 'background:#F6FAF8;border:1px solid #D5E6DF;border-radius:12px;padding:14px;margin:16px auto;max-width:720px;box-sizing:border-box;font-family:' + FONT + ';direction:rtl';
+    var t = h('div', '', 'زِد أجرك 🤍'); t.style.cssText = 'font-size:16px;font-weight:700;color:#116661;margin-bottom:2px';
+    var st = h('div', '', 'أضف مبلغاً بسيطاً لمشروع آخر، والاختيار لك.'); st.style.cssText = 'font-size:13px;color:#5F6B66;margin-bottom:10px';
+    add(box, t, st);
+    var busy = false, rows = [];
+    function lock(v) {
+      busy = v;
+      box.querySelectorAll('button').forEach(function (b) { b.disabled = v; });
+    }
+
+    list.forEach(function (p, idx) {
+      var min = mins[idx], R = {p: p, min: min, added: null, btns: {}};
+      var wrap = h('div'); wrap.style.cssText = 'padding:10px 0;' + (idx ? 'border-top:1px solid #D5E6DF;' : '');
+      var top = h('div'); top.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:10px';
+      var im = h('img'); im.src = AJ_IMG + p.img; im.alt = p.name; im.width = 48; im.height = 48;
+      im.style.cssText = 'width:48px;height:48px;border-radius:8px;object-fit:cover;flex:0 0 48px';
+      var tx = h('div'); tx.style.cssText = 'min-width:0';
+      var nm = h('div', '', p.name); nm.style.cssText = 'font-size:14px;font-weight:700;color:#1f2a27';
+      var ln = h('div', '', p.line); ln.style.cssText = 'font-size:12px;color:#5F6B66';
+      add(tx, nm, ln); add(top, im, tx);
+      var grid = h('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:8px';
+      AJ_AMTS.forEach(function (a) {
+        if (a < min) return;
+        var b = btn('hm-aj-b', a + ' ريال', function () { choose(R, a, b); });
+        R.btns[a] = b; grid.appendChild(b);
+      });
+      var other = btn('hm-aj-b', 'مبلغ آخر', function () {
+        R.inputRow.style.display = R.inputRow.style.display === 'none' ? 'flex' : 'none';
+        if (R.inputRow.style.display === 'flex') R.input.focus();
+      });
+      grid.appendChild(other);
+      /* خانة المبلغ */
+      var ir = h('div'); ir.style.cssText = 'display:none;gap:8px;margin-top:8px;align-items:stretch';
+      var inp = h('input'); inp.type = 'text'; inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('autocomplete', 'off');
+      inp.placeholder = 'اكتب المبلغ (' + min + ' ريال أو أكثر)';
+      inp.style.cssText = 'flex:1;min-width:0;height:44px;border:1px solid #D5E6DF;border-radius:10px;padding:0 12px;font-size:14px;font-family:inherit;background:#fff;direction:rtl;box-sizing:border-box';
+      var go = btn('hm-aj-go', 'أضف', function () {
+        var v = parseInt(toEn(inp.value).replace(/[^0-9]/g, ''), 10);
+        if (!v || v < min) { msg(R, 'أقل مبلغ لهذا المشروع ' + min + ' ريال', '#C0392B'); return; }
+        choose(R, v, other);
+      });
+      add(ir, inp, go);
+      var m = h('div'); m.style.cssText = 'font-size:13px;margin-top:8px;display:none';
+      R.inputRow = ir; R.input = inp; R.msg = m; R.other = other;
+      add(wrap, top, grid, ir, m); box.appendChild(wrap); rows.push(R);
+    });
+
+    function msg(R, text, color, extra) {
+      R.msg.innerHTML = ''; R.msg.style.display = 'block'; R.msg.style.color = color || '#5F6B66';
+      R.msg.appendChild(document.createTextNode(text));
+      if (extra) { R.msg.appendChild(document.createTextNode(' ')); R.msg.appendChild(extra); }
+    }
+    function clearOn(R) {
+      Object.keys(R.btns).forEach(function (k) { R.btns[k].classList.remove('hm-aj-on'); R.btns[k].textContent = k + ' ريال'; });
+      R.other.classList.remove('hm-aj-on'); R.other.textContent = 'مبلغ آخر';
+    }
+    function showAdded(R, amt, srcBtn) {
+      clearOn(R);
+      var b = srcBtn || R.btns[amt] || R.other;
+      b.classList.add('hm-aj-on'); b.textContent = '✓ ' + amt + ' ريال';
+      var undo = btn('hm-aj-link', 'تراجع', function () { undoAdd(R); });
+      msg(R, '✓ تمت إضافة ' + amt + ' ريال إلى تبرعك، تقبّل الله منك', '#116661', undo);
+    }
+    function findItem(cart, p) {
+      var key = ajNoDash(p.id), hit = null;
+      cart.products.forEach(function (x) { if (ajNoDash(x.product_id) === key) hit = x; });
+      return hit;
+    }
+    function reserved(R) {
+      var go = btn('hm-aj-link', 'إكمال التبرع', function () {
+        var a = document.querySelector('a.btn_checkout[href*="/checkout"]') || document.querySelector('a.btn_checkout');
+        if (a && a.href) location.href = a.href;
+      });
+      go.style.color = '#8A6D0B'; go.style.setProperty('color', '#8A6D0B', 'important');
+      msg(R, 'لا يمكن الإضافة الآن لوجود تبرع لم يكتمل.', '#8A6D0B', go);
+    }
+    function removeAdded(R) {
+      if (!R.added) return Promise.resolve(true);
+      var it = R.added;
+      return Promise.resolve(zid.store.cart.removeProduct(it.id, it.pid)).catch(function () {})
+        .then(function () { return ajCart(); })
+        .then(function (c) {
+          if (!c) return false;
+          var still = false;
+          c.products.forEach(function (x) { if (String(x.id) === String(it.id)) still = true; });
+          return !still;
+        });
+    }
+    function choose(R, amt, srcBtn) {
+      if (busy) return;
+      lock(true); R.msg.style.display = 'none';
+      var p = R.p;
+      removeAdded(R).then(function (ok) {
+        if (!ok) throw {hmQuiet: 1};
+        R.added = null;
+        return ajAddProduct(p.id, amt);
+      }).then(function (res) {
+        if (res && res.status === 'success') return ajCart().then(function (c) {
+          var it = c && findItem(c, p);
+          R.added = {id: it ? it.id : null, pid: it ? it.product_id : ajNoDash(p.id), amt: amt};
+          showAdded(R, amt, srcBtn);
+          return ajRefresh().then(function (okR) {
+            var present = it && document.querySelector('[data-cart-product-id="' + it.id + '"]');
+            if (!okR || !present) {
+              try {
+                if (!sessionStorage.getItem(AJ_MSG_KEY)) {
+                  sessionStorage.setItem(AJ_MSG_KEY, JSON.stringify({slugs: list.map(function (x) { return x.slug; }), slug: p.slug, amt: amt, id: it ? it.id : null}));
+                  location.reload();
+                }
+              } catch (e) { /* يبقى السطر ظاهراً بدون إعادة تحميل */ }
+            }
+          });
+        });
+        if (ajIsReserved(res)) reserved(R); else msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66');
+      }).catch(function (e) {
+        if (ajIsReserved(e)) reserved(R); else msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66');
+      }).then(function () { lock(false); });
+    }
+    function undoAdd(R) {
+      if (busy) return;
+      lock(true);
+      removeAdded(R).then(function (ok) {
+        if (ok) { R.added = null; clearOn(R); R.msg.style.display = 'none'; return ajRefresh(); }
+        msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66');
+      }).catch(function () { msg(R, 'تعذّرت الإضافة، حاول مرة أخرى', '#5F6B66'); })
+        .then(function () { lock(false); });
+    }
+    /* للاختبار اليدوي: يعرض حالة النجاح دون طلب حقيقي */
+    window.__hmAjrakApi = {rows: rows, showAdded: showAdded, reserved: reserved, setAdded: function (i, amt, id) { rows[i].added = {id: id, pid: ajNoDash(rows[i].p.id), amt: amt}; showAdded(rows[i], amt); }};
+
+    foot.parentNode.insertBefore(box, foot);
+    if (saved && saved.slug) {
+      rows.forEach(function (R) {
+        if (R.p.slug === saved.slug) { R.added = {id: saved.id, pid: ajNoDash(R.p.id), amt: saved.amt}; showAdded(R, saved.amt); }
+      });
+    }
+  }
+
   function start() {
     try {
       css();
@@ -2413,6 +2673,7 @@
       if (tm) { if (!handled) thankPage(tm[1]); return; }
       if (!/^\/(checkout|payment|auth)(\/|$)/.test(path)) {
         normalMin(); toastWording();
+        try { ajrak(); } catch (xa) { /* السلة تبقى كما هي */ }
         if (snapOn()) {
           try { watch(snapShares); } catch (x) { snapUnhide(); }
         } else if (NORM_LOOK) {
