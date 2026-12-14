@@ -1190,3 +1190,78 @@ x.send();
     document.addEventListener('click', function () { setTimeout(run, 60); }, true);
   } catch (e) { /* never break the page */ }
 })();
+
+/* HM-TEXT-FIX 2026-12-14 (ملف 275، باعتماد عبدالله): تصحيح نصوص القالب الثابتة في كل الصفحات.
+   يطابق النص كاملاً فقط (عقد النص وplaceholder وaria-label وtitle وقيمة أزرار input)، ويراقب ما يُضاف بعد التحميل. */
+(function () {
+  'use strict';
+  if (window.__hamahTextFix) return;
+  var FIX = {
+    'تبرع الان': 'تبرع الآن',
+    'ادخل المبلغ': 'أدخل المبلغ',
+    'او ادخل مبلغ اخر': 'أو أدخل مبلغاً آخر',
+    'اضف تقييم': 'أضف تقييماً',
+    'ارسل تعلقيك': 'أرسل تعليقك',
+    'تم اكتمال الحالة و الحمد لله': 'تم اكتمال الحالة والحمد لله',
+    'الاقسام': 'الأقسام',
+    'الاسئلة الشائعة': 'الأسئلة الشائعة',
+    'عذرا لم نجد تبرعات تطابق كلمات البحث المدخله': 'عذراً، لم نجد تبرعات تطابق كلمات البحث المدخلة',
+    'ارفاق رسالة:': 'إرفاق رسالة:',
+    'ارفاق رسالة': 'إرفاق رسالة',
+    'اغلاق': 'إغلاق',
+    'إستبدل نقاطك بمكافات': 'استبدل نقاطك بمكافآت',
+    'إعرف المزيد': 'اعرف المزيد',
+    'الاكثر تداولاً': 'الأكثر تداولاً',
+    'الاكثر تداولا': 'الأكثر تداولاً',
+    'الأقل سعر': 'الأقل سعراً',
+    'الأعلى سعر': 'الأعلى سعراً',
+    'تسجيل دخول': 'تسجيل الدخول'
+  };
+  var ATTRS = ['placeholder', 'aria-label', 'title', 'value'];
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1, TITLE: 1 };
+  var hits = window.__hamahTextFix = {};
+  function fixed(s, keepSpace) {
+    if (!s || s.length > 400) return null;
+    var k = s.replace(/\s+/g, ' ').trim();
+    if (!k || k.length > 60 || !Object.prototype.hasOwnProperty.call(FIX, k)) return null;
+    hits[k] = (hits[k] || 0) + 1;
+    return keepSpace ? s.match(/^\s*/)[0] + FIX[k] + s.match(/\s*$/)[0] : FIX[k];
+  }
+  function fixText(n) {
+    var p = n.parentNode;
+    if (p && SKIP[p.nodeName]) return;
+    var r = fixed(n.nodeValue, true);
+    if (r !== null && r !== n.nodeValue) n.nodeValue = r;
+  }
+  function fixAttrs(el) {
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = ATTRS[i];
+      if (a === 'value' && !(el.nodeName === 'INPUT' && /^(button|submit|reset)$/i.test(el.type))) continue;
+      var v = el.getAttribute(a);
+      if (!v) continue;
+      var r = fixed(v, false);
+      if (r !== null && r !== v) { el.setAttribute(a, r); if (a === 'value') el.value = r; }
+    }
+  }
+  function scan(root) {
+    if (root.nodeType === 3) return fixText(root);
+    if (root.nodeType !== 1 || SKIP[root.nodeName]) return;
+    fixAttrs(root);
+    var els = root.querySelectorAll('[placeholder],[aria-label],[title],input[value]');
+    for (var i = 0; i < els.length; i++) fixAttrs(els[i]);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) fixText(n);
+  }
+  try {
+    scan(document.documentElement);
+    new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i];
+        if (m.type === 'childList') { for (var j = 0; j < m.addedNodes.length; j++) scan(m.addedNodes[j]); }
+        else if (m.type === 'characterData') { fixText(m.target); }
+        else { fixAttrs(m.target); }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { scan(document.documentElement); });
+  } catch (e) { /* لا يوقف المتجر */ }
+})();
