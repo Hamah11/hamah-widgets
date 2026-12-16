@@ -2617,7 +2617,8 @@
       st.textContent = done ? '✓ تمت إضافة ' + sum + ' ريال إلى تبرعك' : AJ_LINE;
       st.classList.toggle('hm-aj-done', done);
       box.classList.toggle('hm-aj-has', done);
-      head.setAttribute('aria-expanded', String(isOpen || w));
+      if (w) { head.removeAttribute('aria-expanded'); head.setAttribute('role', 'presentation'); }
+      else { head.setAttribute('aria-expanded', String(isOpen)); head.removeAttribute('role'); }
       head.tabIndex = w ? -1 : 0;
     }
     function setOpen(v) { isOpen = v; box.classList.toggle('hm-aj-open', v); sync(); }
@@ -2751,7 +2752,7 @@
       }).then(function () {
         /* تبديل فشل بعد حذف القديم: لا زر مظلل، والمجموع من زد */
         if (!R.added) { clearOn(R); ajRefresh(); }
-        lock(false); sync();
+        lock(false); sync(); recheck();
       });
     }
     function undoAdd(R) {
@@ -2765,13 +2766,15 @@
         if (ok) { R.added = null; clearOn(R); R.msg.style.display = 'none'; return ajRefresh(); }
         msg(R, 'تعذّر التراجع، حاول مرة أخرى', '#5F6B66');
       }).catch(function () { msg(R, 'تعذّر التراجع، حاول مرة أخرى', '#5F6B66'); })
-        .then(function () { lock(false); sync(); });
+        .then(function () { lock(false); sync(); recheck(); });
     }
     /* لو غيّر المتبرع المبلغ أو حذف المشروع من صف السلة نفسه: نحدّث الصندوق حتى لا يذكر مبلغاً غير صحيح */
+    var seq = 0;
     function recheck() {
       if (busy || !rows.some(function (R) { return R.added; })) return;
+      var my = ++seq;
       ajCart().then(function (c) {
-        if (!c || busy) return;
+        if (!c || busy || my !== seq) return;
         rows.forEach(function (R) {
           if (!R.added) return;
           var x = findItem(c, R.p), q = x ? Number(x.quantity) : 0;
@@ -2818,7 +2821,7 @@
       setOpen(true);
     }
     sync();
-    try { if (mq && mq.addEventListener) mq.addEventListener('change', sync); } catch (e) { /* لا شيء */ }
+    try { if (mq && mq.addEventListener) mq.addEventListener('change', sync); else if (mq && mq.addListener) mq.addListener(sync); } catch (e) { /* لا شيء */ }
   }
 
   function start() {
