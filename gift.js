@@ -2451,6 +2451,22 @@
       '.cart__footer.hm-aj-in #hm-ajrak{margin:0!important}' +
       '.cart__footer.hm-aj-in>.row>div>a.btn_checkout{margin-bottom:0!important}' +
       '.cart__footer.hm-aj-in>.row>div>div:last-child{margin-top:0!important}}' +
+      /* HM-AJRAK-CLOSED: الصندوق مغلق في الجوال (أقل من 768) ويُفتح بالضغط؛ على الكمبيوتر مفتوح دائماً */
+      '#hm-ajrak .hm-aj-head{display:flex!important;align-items:center;gap:10px;width:100%!important;min-height:48px;height:auto!important;background:none!important;border:0!important;border-radius:8px!important;padding:0!important;text-align:right!important;color:#116661!important;text-transform:none!important;letter-spacing:normal!important;white-space:normal!important;line-height:1.5!important}' +
+      '#hm-ajrak .hm-aj-head:focus-visible{outline:2px solid #116661!important;outline-offset:4px}' +
+      '#hm-ajrak .hm-aj-tx{flex:1;min-width:0;display:block}' +
+      '#hm-ajrak .hm-aj-t{display:block;font-size:16px;font-weight:700;color:#116661;margin-bottom:2px}' +
+      '#hm-ajrak .hm-aj-s{display:block;font-size:13px;font-weight:400;color:#5F6B66}' +
+      '#hm-ajrak .hm-aj-s.hm-aj-done{color:#116661;font-weight:700}' +
+      '#hm-ajrak .hm-aj-pics{display:flex;flex:0 0 auto}' +
+      '#hm-ajrak .hm-aj-pics img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 0 0 1px #D5E6DF;box-sizing:border-box}' +
+      '#hm-ajrak .hm-aj-pics img+img{margin-right:-10px}' +
+      '#hm-ajrak .hm-aj-chev{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid #D5E6DF;display:flex;align-items:center;justify-content:center;box-sizing:border-box}' +
+      '#hm-ajrak.hm-aj-open .hm-aj-chev svg{transform:rotate(180deg)}' +
+      '#hm-ajrak.hm-aj-open .hm-aj-pics{display:none}' +
+      '#hm-ajrak .hm-aj-body{display:none}#hm-ajrak.hm-aj-open .hm-aj-body{display:block;padding-top:6px}' +
+      '@media (prefers-reduced-motion:no-preference){#hm-ajrak .hm-aj-chev svg{transition:transform .2s}}' +
+      '@media (min-width:768px){#hm-ajrak .hm-aj-head{min-height:0;cursor:default;pointer-events:none;margin-bottom:10px!important}#hm-ajrak .hm-aj-pics,#hm-ajrak .hm-aj-chev{display:none!important}#hm-ajrak .hm-aj-body{display:block!important;padding-top:0!important}}' +
       '#hm-ajrak .hm-aj-link{background:none!important;border:0!important;padding:0 4px!important;color:#116661!important;text-decoration:underline;font-size:13px!important;text-transform:none!important;height:auto}';
     (document.head || document.documentElement).appendChild(s);
   }
@@ -2578,14 +2594,35 @@
   function ajBuild(foot, list, mins, saved) {
     ajStyle();
     var box = h('div'); box.id = 'hm-ajrak';
-    box.style.cssText = 'background:#F6FAF8;border:1px solid #D5E6DF;border-radius:12px;padding:14px;margin:16px auto;max-width:720px;box-sizing:border-box;font-family:' + FONT + ';direction:rtl';
-    var t = h('div', '', 'زِد أجرك 🤍'); t.style.cssText = 'font-size:16px;font-weight:700;color:#116661;margin-bottom:2px';
-    var st = h('div', '', 'ساهم في مشروع آخر ولو بالقليل.'); st.style.cssText = 'font-size:13px;color:#5F6B66;margin-bottom:10px';
-    add(box, t, st);
+    box.style.cssText = 'background:#F6FAF8;border:1px solid #D5E6DF;border-radius:12px;padding:12px 14px;margin:16px auto;max-width:720px;box-sizing:border-box;font-family:' + FONT + ';direction:rtl';
+    var AJ_LINE = 'ساهم في مشروع آخر ولو بالقليل.';
+    var head = btn('hm-aj-head', '', function () { if (!wide()) setOpen(!isOpen); });
+    head.setAttribute('aria-controls', 'hm-aj-body');
+    var tx0 = h('span', 'hm-aj-tx'), st = h('span', 'hm-aj-s', AJ_LINE), pics = h('span', 'hm-aj-pics'), chev = h('span', 'hm-aj-chev');
+    add(tx0, h('span', 'hm-aj-t', 'زِد أجرك 🤍'), st);
+    pics.setAttribute('aria-hidden', 'true'); chev.setAttribute('aria-hidden', 'true');
+    list.forEach(function (p) { var i = h('img'); i.src = AJ_IMG + p.img; i.alt = ''; i.width = 40; i.height = 40; pics.appendChild(i); });
+    chev.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#116661" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    add(head, tx0, pics, chev);
+    var body = h('div', 'hm-aj-body'); body.id = 'hm-aj-body';
+    add(box, head, body);
+    var isOpen = false, mq = window.matchMedia ? window.matchMedia('(min-width:768px)') : null;
+    function wide() { return !!(mq && mq.matches); }
+    /* السطر المغلق: العبارة، أو مجموع ما أضافه المتبرع من هذا الصندوق */
+    function sync() {
+      var sum = 0, w = wide();
+      rows.forEach(function (R) { if (R.added) sum += Number(R.added.amt) || 0; });
+      var done = sum > 0 && !isOpen && !w;
+      st.textContent = done ? '✓ تمت إضافة ' + sum + ' ريال إلى تبرعك' : AJ_LINE;
+      st.classList.toggle('hm-aj-done', done);
+      head.setAttribute('aria-expanded', String(isOpen || w));
+      head.tabIndex = w ? -1 : 0;
+    }
+    function setOpen(v) { isOpen = v; box.classList.toggle('hm-aj-open', v); sync(); }
     var busy = false, rows = [];
     function lock(v) {
       busy = v;
-      box.querySelectorAll('button').forEach(function (b) { b.disabled = v; });
+      body.querySelectorAll('button').forEach(function (b) { b.disabled = v; });
     }
 
     list.forEach(function (p, idx) {
@@ -2622,7 +2659,7 @@
       add(ir, inp, go);
       var m = h('div'); m.style.cssText = 'font-size:13px;margin-top:8px;display:none';
       R.inputRow = ir; R.input = inp; R.msg = m; R.other = other;
-      add(wrap, top, grid, ir, m); box.appendChild(wrap); rows.push(R);
+      add(wrap, top, grid, ir, m); body.appendChild(wrap); rows.push(R);
     });
 
     function msg(R, text, color, extra) {
@@ -2640,6 +2677,7 @@
       b.classList.add('hm-aj-on'); b.textContent = '✓ ' + amt + ' ريال';
       var undo = btn('hm-aj-link', 'تراجع', function () { undoAdd(R); });
       msg(R, '✓ تمت إضافة ' + amt + ' ريال إلى تبرعك، تقبّل الله منك', '#116661', undo);
+      sync();
     }
     function findItem(cart, p) {
       var key = ajNoDash(p.id), hit = null;
@@ -2711,7 +2749,7 @@
       }).then(function () {
         /* تبديل فشل بعد حذف القديم: لا زر مظلل، والمجموع من زد */
         if (!R.added) { clearOn(R); ajRefresh(); }
-        lock(false);
+        lock(false); sync();
       });
     }
     function undoAdd(R) {
@@ -2725,7 +2763,21 @@
         if (ok) { R.added = null; clearOn(R); R.msg.style.display = 'none'; return ajRefresh(); }
         msg(R, 'تعذّر التراجع، حاول مرة أخرى', '#5F6B66');
       }).catch(function () { msg(R, 'تعذّر التراجع، حاول مرة أخرى', '#5F6B66'); })
-        .then(function () { lock(false); });
+        .then(function () { lock(false); sync(); });
+    }
+    /* لو غيّر المتبرع المبلغ أو حذف المشروع من صف السلة نفسه: نحدّث الصندوق حتى لا يذكر مبلغاً غير صحيح */
+    function recheck() {
+      if (busy || !rows.some(function (R) { return R.added; })) return;
+      ajCart().then(function (c) {
+        if (!c || busy) return;
+        rows.forEach(function (R) {
+          if (!R.added) return;
+          var x = findItem(c, R.p), q = x ? Number(x.quantity) : 0;
+          if (!x) { R.added = null; clearOn(R); R.msg.style.display = 'none'; }
+          else if (q && q !== Number(R.added.amt)) { R.added = {id: x.id, pid: x.product_id, amt: q}; showAdded(R, q); }
+        });
+        sync();
+      });
     }
     /* للاختبار اليدوي: يعرض حالة النجاح دون طلب حقيقي */
     window.__hmAjrakApi = {rows: rows, showAdded: showAdded, reserved: reserved, setAdded: function (i, amt, id) { rows[i].added = {id: id, pid: ajNoDash(rows[i].p.id), amt: amt}; showAdded(rows[i], amt); }};
@@ -2751,7 +2803,7 @@
     try {
       if (typeof window.cartProductsHtmlChanged === 'function' && !window.cartProductsHtmlChanged.__hmAj) {
         var orig = window.cartProductsHtmlChanged;
-        var wrapped = function () { var r = orig.apply(this, arguments); try { place(); } catch (e) { /* لا شيء */ } return r; };
+        var wrapped = function () { var r = orig.apply(this, arguments); try { place(); recheck(); } catch (e) { /* لا شيء */ } return r; };
         wrapped.__hmAj = 1;
         window.cartProductsHtmlChanged = wrapped;
       }
@@ -2761,7 +2813,10 @@
       rows.forEach(function (R) {
         if (R.p.slug === saved.slug) { R.added = {id: saved.id, pid: ajNoDash(R.p.id), amt: saved.amt}; showAdded(R, saved.amt); }
       });
+      setOpen(true);
     }
+    sync();
+    try { if (mq && mq.addEventListener) mq.addEventListener('change', sync); } catch (e) { /* لا شيء */ }
   }
 
   function start() {
