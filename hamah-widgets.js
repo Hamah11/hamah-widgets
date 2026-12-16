@@ -1287,12 +1287,14 @@ x.send();
       /* البطاقات والخانات */
       N + '.nt_pr .hm-card-desc{padding-inline:0!;margin-inline:0!}',
       N + '.hm-sa{font-size:15px!;font-weight:400!;color:#5F6B66!}',
-      N + 'input:not([type=checkbox]):not([type=radio]),' + N + 'textarea,' + N + 'select{font-size:16px!}',
+      N + 'input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=range]),' + N + 'textarea,' + N + 'select{font-size:16px!}',
       N + 'input::placeholder,' + N + 'textarea::placeholder{color:#5F6B66!;opacity:1!}',
       /* الأزرار */
       N + '.nt_pr .single_add_to_cart_button .txt_add,' + N + 'a#add.single_add_to_cart_button,' + N + 'a#add.single_add_to_cart_button .txt_add,' + N + '.cart_page_section a.btn_checkout.button{font-size:var(--hm-h3)!;font-weight:700!;line-height:1.2!;white-space:nowrap!}',
       N + '.nt_pr a.hmg-clink span,' + D + '.hm-desc-wa,' + D + '.hm-desc-wa *,' + N + '.hm-body a.hm-btn,' + N + '.txt_h_tab{font-size:var(--hm-b2)!;font-weight:700!;line-height:1.3!}',
       N + 'a#add.single_add_to_cart_button,' + N + '.cart_page_section a.btn_checkout.button,' + N + 'a.hmg-pbtn{min-height:48px!}',
+      /* زر الإهداء ينسخ حجم زر التبرع (copyLook في gift.js)؛ نثبت نصه أصغر ليبقى ثانوياً */
+      N + 'a.hmg-pbtn span{font-size:16px!}',
       N + '.txt_h_tab{color:#0F1F19!}',
       /* وصف المشروع والصفحات النصية والتذييل */
       D + 'h2,' + D + 'h2 strong{font-size:clamp(19px,6vw,30px)!}',
@@ -1319,11 +1321,13 @@ x.send();
       /* الشريط الرسمي سطر واحد */
       '@media (max-width:767px){' + B + '.hg-head{grid-template-columns:auto minmax(0,1fr) auto!;gap:4px!;position:relative!;min-height:40px!;margin-inline:-6px!}' + B + '.hg-flag{width:16px!}' + B + '.hg-title{white-space:nowrap!;font-size:min(14px,calc((100vw - 101px)/27.2))!}' + B + '.hg-btn{padding:0!;gap:2px!}' + B + '.hg-btn span{font-size:10px!;white-space:nowrap!}' + B + '.hg-btn::after{content:""!;position:absolute!;inset:0!}}',
       '@media (min-width:540px) and (max-width:767px){' + B + '.hg-btn span{font-size:13px!}}',
+      /* قياس بعرض الشريط نفسه: لا يلتصق إن وُجد شريط تمرير جانبي */
+      '@supports (width:1cqi){html body .hg-bar{container-type:inline-size}@media (max-width:767px){' + B + '.hg-title{font-size:min(14px,calc((100cqi - 101px)/27.2))!}}}',
       /* أخضر الشعار (الهدية hm-av-gift لا تُلمس) */
       N + '.hm-live-head h3,' + N + '.hm-reviews h2,' + N + '.hm-live-txt b,' + N + '.hm-quote{color:#116661!}',
       N + '.hm-live-cta a,' + N + '.hm-bk-fold-btn,' + N + '.hm-live-av:not(.hm-av-gift){background:#116661!}',
       /* الأزرار العائمة والإشعار في الجوال */
-      '@media (max-width:767px){.whatsappWrapper{left:4px!}#quickDonationFab{transform:scale(.8)!;transform-origin:left center}html.hm-notoast .hm-toast{display:none!}}'
+      '@media (max-width:767px){.whatsappWrapper{left:4px!}#quickDonationFab{scale:.8!;transform-origin:left center}html.hm-notoast .hm-toast{display:none!}}'
     ].join('\n').replace(/!(?=[;}])/g, '!important');
     if (/^\/(products\/[^\/]+|cart(\/|$))/.test(path)) document.documentElement.classList.add('hm-notoast');
     var st = document.createElement('style');
