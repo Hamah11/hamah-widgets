@@ -1358,3 +1358,32 @@ x.send();
     window.addEventListener('load', function () { tag(); setTimeout(tag, 1500); });
   } catch (e) { /* لا يوقف المتجر */ }
 })();
+
+/* HM-CART-AMOUNT 2026-12-16 (معتمد من عبدالله): القالب يعيد رسم صفوف السلة بعد أي تغيير (مبلغ، حذف، «زِد أجرك»)
+   ولا يربط خانات المبلغ الجديدة، فيظهر المبلغ المكتوب ولا يُحفظ. نربطها بدالة القالب نفسها بعد كل رسم. */
+(function () {
+  if (!/^\/(?:(?:ar|en)\/)?cart(\/|$)/.test(location.pathname)) return;
+  var inputs = function () { return [].slice.call(document.querySelectorAll('.cart-donation-input')); };
+  var mark = function () { inputs().forEach(function (i) { i.__hmBound = 1; }); };
+  function rebind() {
+    try {
+      var all = inputs();
+      /* خانة مربوطة من قبل = لم يُعد الرسم، فلا نربط مرتين */
+      if (!all.length || all.some(function (i) { return i.__hmBound; })) return;
+      if (typeof window.setDonationFormInputListener === 'function') { window.setDonationFormInputListener(); mark(); }
+    } catch (e) { /* لا يوقف السلة */ }
+  }
+  function install() {
+    var orig = window.cartProductsHtmlChanged;
+    if (typeof orig !== 'function') return false;
+    if (orig.__hmAmt) return true;
+    mark();
+    var w = function () { var r = orig.apply(this, arguments); rebind(); return r; };
+    w.__hmAmt = 1;
+    if (orig.__hmAj) w.__hmAj = 1;
+    window.cartProductsHtmlChanged = w;
+    return true;
+  }
+  var n = 0;
+  (function wait() { if (!install() && n++ < 100) setTimeout(wait, 150); })();
+})();
