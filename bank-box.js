@@ -229,7 +229,7 @@
   root.setAttribute('data-hm-bk-fold', '1');
 
   var WAIT = 'hm-bk-fold-wait', HIDE = 'hm-bk-fold-hide', BTN = 'hm-bk-fold-btn';
-  var T_CLOSED = 'تفضّل التحويل البنكي؟ اضغط هنا', T_OPEN = 'إخفاء التحويل البنكي';
+  var T_CLOSED = 'تفضّل التحويل البنكي؟', T_HINT = 'اضغط هنا', T_OPEN = 'إخفاء التحويل البنكي';
   var n = 0, timer = null, mo = null;
 
   // صمام أمان: أي خطأ = يظهر الصندوق كما كان
@@ -254,8 +254,10 @@
     S + '::before,' + S + '::after{content:none!important}' +
     S + ':focus{outline:3px solid #9fd3b8!important;outline-offset:2px}' +
     S + ':focus:not(:focus-visible){outline:0!important}' +
+    S + ' .hm-bk-fold-hint{font-size:12px!important;font-weight:400!important;line-height:1.4!important}' +
     S + ' .hm-bk-fold-arrow{display:inline-block;transition:transform .2s}' +
-    S + '[aria-expanded="true"] .hm-bk-fold-arrow{transform:rotate(180deg)}';
+    S + '[aria-expanded="true"] .hm-bk-fold-arrow{transform:rotate(180deg)}' +
+    '@media (max-width:350px){' + S + ',' + S + ':hover,' + S + ':focus,' + S + ':active{font-size:14px!important;gap:5px!important;padding:14px 8px!important}' + S + ' .hm-bk-fold-hint{font-size:11px!important}}';
 
   try {
     root.classList.add(WAIT);
@@ -281,12 +283,18 @@
     ar.className = 'hm-bk-fold-arrow';
     ar.setAttribute('aria-hidden', 'true');
     ar.textContent = '▾';
+    /* «اضغط هنا» أصغر من باقي الزر (طلب عبدالله 2026-12-16) */
+    var sm = d.createElement('span');
+    sm.className = 'hm-bk-fold-hint';
     b.appendChild(tx);
+    b.appendChild(sm);
     b.appendChild(ar);
 
     function set(open) {
       b.setAttribute('aria-expanded', open ? 'true' : 'false');
       tx.textContent = open ? T_OPEN : T_CLOSED;
+      sm.textContent = open ? '' : T_HINT;
+      sm.style.display = open ? 'none' : '';
       t.classList[open ? 'remove' : 'add'](HIDE);
       if (h) h.classList[open ? 'remove' : 'add'](HIDE);
       // بعد الفتح: نطلب من الصندوق يعيد ضبط حجم الأرقام لعرض الشاشة

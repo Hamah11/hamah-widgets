@@ -1406,3 +1406,12 @@ x.send();
     if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);
   } catch (e) { /* يبقى النص الأصلي */ }
 })();
+
+/* HM-AMOUNT-CLIP 2026-12-16: همزات «أو أدخل مبلغاً آخر» كانت مقصوصة داخل الخانة (ارتفاع سطر القالب 18 لا يكفي خط Almarai) */
+(function () {
+  try {
+    var s = document.createElement('style'); s.id = 'hm-amount-clip';
+    s.textContent = 'input[name="quantity"]::placeholder,#quickDonationInput::placeholder{line-height:1.7!important;overflow:visible!important}';
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) { /* لا شيء */ }
+})();
