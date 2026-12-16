@@ -2580,7 +2580,7 @@
     var box = h('div'); box.id = 'hm-ajrak';
     box.style.cssText = 'background:#F6FAF8;border:1px solid #D5E6DF;border-radius:12px;padding:14px;margin:16px auto;max-width:720px;box-sizing:border-box;font-family:' + FONT + ';direction:rtl';
     var t = h('div', '', 'زِد أجرك 🤍'); t.style.cssText = 'font-size:16px;font-weight:700;color:#116661;margin-bottom:2px';
-    var st = h('div', '', 'أضف مبلغاً بسيطاً لمشروع آخر، والاختيار لك.'); st.style.cssText = 'font-size:13px;color:#5F6B66;margin-bottom:10px';
+    var st = h('div', '', 'ساهم في مشروع آخر بمبلغ بسيط.'); st.style.cssText = 'font-size:13px;color:#5F6B66;margin-bottom:10px';
     add(box, t, st);
     var busy = false, rows = [];
     function lock(v) {
