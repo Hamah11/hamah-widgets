@@ -2466,6 +2466,7 @@
       '#hm-ajrak.hm-aj-open .hm-aj-pics{display:none}' +
       '#hm-ajrak .hm-aj-body{display:none}#hm-ajrak.hm-aj-open .hm-aj-body{display:block;padding-top:6px}' +
       '@media (prefers-reduced-motion:no-preference){#hm-ajrak .hm-aj-chev svg{transition:transform .2s}}' +
+      '@media (max-width:359.9px){#hm-ajrak .hm-aj-head{gap:6px}#hm-ajrak .hm-aj-pics img{width:24px;height:24px}#hm-ajrak .hm-aj-pics img+img{margin-right:-8px}#hm-ajrak .hm-aj-chev{flex-basis:28px;width:28px;height:28px}#hm-ajrak.hm-aj-has .hm-aj-pics{display:none}}' +
       '@media (min-width:768px){#hm-ajrak .hm-aj-head{min-height:0;cursor:default;pointer-events:none;margin-bottom:10px!important}#hm-ajrak .hm-aj-pics,#hm-ajrak .hm-aj-chev{display:none!important}#hm-ajrak .hm-aj-body{display:block!important;padding-top:0!important}}' +
       '#hm-ajrak .hm-aj-link{background:none!important;border:0!important;padding:0 4px!important;color:#116661!important;text-decoration:underline;font-size:13px!important;text-transform:none!important;height:auto}';
     (document.head || document.documentElement).appendChild(s);
@@ -2615,6 +2616,7 @@
       var done = sum > 0 && !isOpen && !w;
       st.textContent = done ? '✓ تمت إضافة ' + sum + ' ريال إلى تبرعك' : AJ_LINE;
       st.classList.toggle('hm-aj-done', done);
+      box.classList.toggle('hm-aj-has', done);
       head.setAttribute('aria-expanded', String(isOpen || w));
       head.tabIndex = w ? -1 : 0;
     }
