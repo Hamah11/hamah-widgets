@@ -1326,7 +1326,9 @@ x.send();
       N + '.hm-live-head h3,' + N + '.hm-reviews h2,' + N + '.hm-live-txt b,' + N + '.hm-quote{color:#116661!}',
       N + '.hm-live-cta a,' + N + '.hm-bk-fold-btn,' + N + '.hm-live-av:not(.hm-av-gift){background:#116661!}',
       /* الأزرار العائمة والإشعار في الجوال */
-      '@media (max-width:767px){.whatsappWrapper{left:4px!}#quickDonationFab{scale:.8!;transform-origin:left center}html.hm-notoast .hm-toast{display:none!}}'
+      '@media (max-width:767px){.whatsappWrapper{left:4px!}#quickDonationFab{scale:.8!;transform-origin:left center}html.hm-notoast .hm-toast{display:none!}}',
+      /* الإشعار مخفي هنا، فلا يختفي زر واتساب معه؛ وزر التبرع الثابت أعرض بجانبه */
+      '@media (max-width:767px){html.hm-notoast body:has(.hm-toast.show) .whatsappWrapper{opacity:1!;visibility:visible!;pointer-events:auto!}#hm-sticky-donate{left:54px!}}'
     ].join('\n').replace(/!(?=[;}])/g, '!important');
     if (/^\/(products\/[^\/]+|cart(\/|$))/.test(path)) document.documentElement.classList.add('hm-notoast');
     var st = document.createElement('style');
