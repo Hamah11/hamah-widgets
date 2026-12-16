@@ -1319,9 +1319,9 @@ x.send();
       M + '{font-weight:700!}',
       '@media (min-width:1025px) and (max-width:1199px){' + M + '{padding-left:8px!;padding-right:8px!;font-size:14px!}}',
       /* الشريط الرسمي سطر واحد (جوال): علم 27×18 وعبارة أقصر. 20.8 = عرض العبارة عند خط 1px */
-      '@media (max-width:767px){' + B + '.hg-head{grid-template-columns:auto minmax(0,1fr) auto!;gap:7px!;position:relative!;min-height:40px!;margin-inline:-4px!}' + B + '.hg-flag{width:27px!;height:18px!}' + B + '.hg-title{white-space:nowrap!;font-size:min(14px,calc((84.4vw - 72px)/20.8),calc((100vw - 127px)/20.8))!}' + B + '.hg-btn{padding:0!;gap:3px!}' + B + '.hg-btn span{font-size:clamp(10.5px,3vw,13px)!;white-space:nowrap!}' + B + '.hg-btn::after{content:""!;position:absolute!;inset:0!}}',
+      '@media (max-width:768.9px){' + B + '.hg-head{display:grid!;align-items:center!;grid-template-columns:auto minmax(0,1fr) auto!;gap:7px!;position:relative!;min-height:40px!;margin-inline:-4px!}' + B + '.hg-flag{width:27px!;height:18px!}' + B + '.hg-title{white-space:nowrap!;font-size:min(14px,calc((84.4vw - 72px)/20.8),calc((100vw - 127px)/20.8))!}' + B + '.hg-btn{padding:0!;gap:3px!}' + B + '.hg-btn span{font-size:clamp(10.5px,3vw,13px)!;white-space:nowrap!}' + B + '.hg-btn::after{content:""!;position:absolute!;inset:0!}}',
       /* قياس بعرض الشريط نفسه: لا يلتصق إن وُجد شريط تمرير جانبي */
-      '@supports (width:1cqi){html body .hg-bar{container-type:inline-size}@media (max-width:767px){' + B + '.hg-title{font-size:min(14px,calc((84.4cqi - 72px)/20.8),calc((100cqi - 127px)/20.8))!}' + B + '.hg-btn span{font-size:clamp(10.5px,3cqi,13px)!}}}',
+      '@supports (width:1cqi){html body .hg-bar{container-type:inline-size}@media (max-width:768.9px){' + B + '.hg-title{font-size:min(14px,calc((84.4cqi - 72px)/20.8),calc((100cqi - 127px)/20.8))!}' + B + '.hg-btn span{font-size:clamp(10.5px,3cqi,13px)!}}}',
       /* أخضر الشعار (الهدية hm-av-gift لا تُلمس) */
       N + '.hm-live-head h3,' + N + '.hm-reviews h2,' + N + '.hm-live-txt b,' + N + '.hm-quote{color:#116661!}',
       N + '.hm-live-cta a,' + N + '.hm-bk-fold-btn,' + N + '.hm-live-av:not(.hm-av-gift){background:#116661!}',
@@ -1391,7 +1391,7 @@ x.send();
 (function () {
   var SHORT = 'موقع رسمي لجمعية أهلية مسجلة في السعودية';
   try {
-    var mq = window.matchMedia('(max-width:767px)'), full = null, n = 0;
+    var mq = window.matchMedia('(max-width:768.9px)'), full = null, n = 0;
     var apply = function () {
       var t = document.querySelector('.hg-bar .hg-title');
       if (!t) return false;
