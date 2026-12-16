@@ -1318,11 +1318,10 @@ x.send();
       /* القائمة العلوية */
       M + '{font-weight:700!}',
       '@media (min-width:1025px) and (max-width:1199px){' + M + '{padding-left:8px!;padding-right:8px!;font-size:14px!}}',
-      /* الشريط الرسمي سطر واحد */
-      '@media (max-width:767px){' + B + '.hg-head{grid-template-columns:auto minmax(0,1fr) auto!;gap:4px!;position:relative!;min-height:40px!;margin-inline:-6px!}' + B + '.hg-flag{width:16px!}' + B + '.hg-title{white-space:nowrap!;font-size:min(14px,calc((100vw - 101px)/27.2))!}' + B + '.hg-btn{padding:0!;gap:2px!}' + B + '.hg-btn span{font-size:10px!;white-space:nowrap!}' + B + '.hg-btn::after{content:""!;position:absolute!;inset:0!}}',
-      '@media (min-width:540px) and (max-width:767px){' + B + '.hg-btn span{font-size:13px!}}',
+      /* الشريط الرسمي سطر واحد (جوال): علم 27×18 وعبارة أقصر. 20.8 = عرض العبارة عند خط 1px */
+      '@media (max-width:767px){' + B + '.hg-head{grid-template-columns:auto minmax(0,1fr) auto!;gap:7px!;position:relative!;min-height:40px!;margin-inline:-4px!}' + B + '.hg-flag{width:27px!;height:18px!}' + B + '.hg-title{white-space:nowrap!;font-size:min(14px,calc((84.4vw - 72px)/20.8),calc((100vw - 127px)/20.8))!}' + B + '.hg-btn{padding:0!;gap:3px!}' + B + '.hg-btn span{font-size:clamp(10.5px,3vw,13px)!;white-space:nowrap!}' + B + '.hg-btn::after{content:""!;position:absolute!;inset:0!}}',
       /* قياس بعرض الشريط نفسه: لا يلتصق إن وُجد شريط تمرير جانبي */
-      '@supports (width:1cqi){html body .hg-bar{container-type:inline-size}@media (max-width:767px){' + B + '.hg-title{font-size:min(14px,calc((100cqi - 101px)/27.2))!}}}',
+      '@supports (width:1cqi){html body .hg-bar{container-type:inline-size}@media (max-width:767px){' + B + '.hg-title{font-size:min(14px,calc((84.4cqi - 72px)/20.8),calc((100cqi - 127px)/20.8))!}' + B + '.hg-btn span{font-size:clamp(10.5px,3cqi,13px)!}}}',
       /* أخضر الشعار (الهدية hm-av-gift لا تُلمس) */
       N + '.hm-live-head h3,' + N + '.hm-reviews h2,' + N + '.hm-live-txt b,' + N + '.hm-quote{color:#116661!}',
       N + '.hm-live-cta a,' + N + '.hm-bk-fold-btn,' + N + '.hm-live-av:not(.hm-av-gift){background:#116661!}',
@@ -1386,4 +1385,22 @@ x.send();
   }
   var n = 0;
   (function wait() { if (!install() && n++ < 100) setTimeout(wait, 150); })();
+})();
+
+/* HM-TOPBAR-PHRASE 2026-12-16 (معتمد من عبدالله): عبارة أقصر في الشريط الرسمي على الجوال فقط؛ الكمبيوتر يبقى بالعبارة الكاملة. */
+(function () {
+  var SHORT = 'موقع رسمي لجمعية أهلية مسجلة في السعودية';
+  try {
+    var mq = window.matchMedia('(max-width:767px)'), full = null, n = 0;
+    var apply = function () {
+      var t = document.querySelector('.hg-bar .hg-title');
+      if (!t) return false;
+      if (full === null) full = t.textContent;
+      var want = mq.matches ? SHORT : full;
+      if (t.textContent !== want) t.textContent = want;
+      return true;
+    };
+    (function wait() { if (!apply() && n++ < 200) setTimeout(wait, 50); })();
+    if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);
+  } catch (e) { /* يبقى النص الأصلي */ }
 })();
