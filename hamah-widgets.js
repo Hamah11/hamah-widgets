@@ -1,3 +1,6 @@
+/* HM-SHORTLINKS: short hamh.sa paths -> affiliate links (hamh.sa/badal -> ZND). 2026-12-20 */
+(function(){try{var m={'/badal':'/affiliate/ZND?redirect_to=products/umrah-badal-share'};var p=location.pathname.replace(/\/+$/,'').toLowerCase();if(m.hasOwnProperty(p)){document.documentElement.style.visibility='hidden';location.replace(m[p]);}}catch(e){}})();
+
 /* ============================================================
    hamah-widgets.js — جمعية هامة (متجر زد hamh.sa)
    ملف واحد يبني: (1) صندوق «كلمات من أهل الخير» (2) «آخر التبرعات» صندوق في الرئيسية + إشعار في الداخلية
