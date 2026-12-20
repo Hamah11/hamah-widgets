@@ -1460,10 +1460,10 @@ x.send();
       '@media (max-width:768.9px){' + P + '.hg-title,' + P + '.hg-btn span{font-size:min(14px,calc((100vw - 90px)/22.4))!}}',
       '@supports (width:1cqi){@media (max-width:768.9px){' + P + '.hg-title,' + P + '.hg-btn span{font-size:min(14px,calc((100cqi - 90px)/22.4))!}}}',
       /* سطر التسجيل سطر واحد دائماً (بعد تحميل الخط فقط؛ قبله يلتف كما كان). 18.2 = عرض «مسجلة لدى المركز الوطني برقم: 1000688400» بخط 1px (المقاس 17.9)،
-         127 = هوامش الشريط والنافذة 47 + حشو الصندوق 16 و50 + هامش الرقم 6 + أمان 8. يصل 14px من عرض 382 */
+         مقيس في المعاينة: الصندوق الداخلي = عرض الشريط − 94، والشريط = الشاشة − 15؛ +8 أمان → 102 (cqi) و117 (vw) */
       P + '.hg-reg,' + P + '.hg-reg *{white-space:nowrap!}',
-      '@media (max-width:768.9px){' + P + '.hg-reg,' + P + '.hg-reg *{font-size:min(14px,max(10.5px,calc((100vw - 127px)/18.2)))!}}',
-      '@supports (width:1cqi){@media (max-width:768.9px){' + P + '.hg-reg,' + P + '.hg-reg *{font-size:min(14px,max(10.5px,calc((100cqi - 127px)/18.2)))!}}}'
+      '@media (max-width:768.9px){' + P + '.hg-reg,' + P + '.hg-reg *{font-size:min(14px,max(10.5px,calc((100vw - 117px)/18.2)))!}}',
+      '@supports (width:1cqi){@media (max-width:768.9px){' + P + '.hg-reg,' + P + '.hg-reg *{font-size:min(14px,max(10.5px,calc((100cqi - 102px)/18.2)))!}}}'
     ].join('\n').replace(/!(?=[;}])/g, '!important');
     var st = document.createElement('style');
     st.id = 'hm-ncnp-bar';
