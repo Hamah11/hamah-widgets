@@ -2596,7 +2596,7 @@
     ajStyle();
     var box = h('div'); box.id = 'hm-ajrak';
     box.style.cssText = 'background:#F6FAF8;border:1px solid #D5E6DF;border-radius:12px;padding:12px 14px;margin:16px auto;max-width:720px;box-sizing:border-box;font-family:' + FONT + ';direction:rtl';
-    var AJ_LINE = 'ساهم في مشروع آخر ولو بالقليل.';
+    var AJ_LINE = 'أضف مشروعاً آخر إلى تبرعك.';
     var head = btn('hm-aj-head', '', function () { if (!wide()) setOpen(!isOpen); });
     head.setAttribute('aria-controls', 'hm-aj-body');
     var tx0 = h('span', 'hm-aj-tx'), st = h('span', 'hm-aj-s', AJ_LINE), pics = h('span', 'hm-aj-pics'), chev = h('span', 'hm-aj-chev');
