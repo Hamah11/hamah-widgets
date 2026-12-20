@@ -1458,7 +1458,12 @@ x.send();
       P + '.hg-reg,' + P + '.hg-reg *{font-size:14px!;font-weight:400!;line-height:24px!}',
       /* الجوال سطر واحد: العبارة والزر بحجم واحد. 22.4 = عرض العبارة القصيرة + الزر بخط 1px */
       '@media (max-width:768.9px){' + P + '.hg-title,' + P + '.hg-btn span{font-size:min(14px,calc((100vw - 90px)/22.4))!}}',
-      '@supports (width:1cqi){@media (max-width:768.9px){' + P + '.hg-title,' + P + '.hg-btn span{font-size:min(14px,calc((100cqi - 90px)/22.4))!}}}'
+      '@supports (width:1cqi){@media (max-width:768.9px){' + P + '.hg-title,' + P + '.hg-btn span{font-size:min(14px,calc((100cqi - 90px)/22.4))!}}}',
+      /* سطر التسجيل سطر واحد دائماً (بعد تحميل الخط فقط؛ قبله يلتف كما كان). 18.2 = عرض «مسجلة لدى المركز الوطني برقم: 1000688400» بخط 1px (المقاس 17.9)،
+         127 = هوامش الشريط والنافذة 47 + حشو الصندوق 16 و50 + هامش الرقم 6 + أمان 8. يصل 14px من عرض 382 */
+      P + '.hg-reg,' + P + '.hg-reg *{white-space:nowrap!}',
+      '@media (max-width:768.9px){' + P + '.hg-reg,' + P + '.hg-reg *{font-size:min(14px,max(10.5px,calc((100vw - 127px)/18.2)))!}}',
+      '@supports (width:1cqi){@media (max-width:768.9px){' + P + '.hg-reg,' + P + '.hg-reg *{font-size:min(14px,max(10.5px,calc((100cqi - 127px)/18.2)))!}}}'
     ].join('\n').replace(/!(?=[;}])/g, '!important');
     var st = document.createElement('style');
     st.id = 'hm-ncnp-bar';
@@ -1477,6 +1482,16 @@ x.send();
     (function wait() {
       var reg = document.querySelector('.hg-bar .hg-reg');
       if (!reg) { if (n++ < 200) setTimeout(wait, 50); return; }
+      /* نص السطر مثل المركز الوطني: «مسجلة لدى المركز الوطني برقم:» ثم الرقم كما هو. النص الأصلي محفوظ في data-hm-full */
+      var REG = 'مسجلة لدى المركز الوطني برقم:';
+      for (var i = 0, c = reg.children; i < c.length; i++) {
+        var el = c[i];
+        if (el.tagName !== 'SPAN' || el.className === 'hm-ncnp' || el.hasAttribute('data-hm-full')) continue;
+        if (el.textContent.indexOf('المركز الوطني') < 0) continue;
+        el.setAttribute('data-hm-full', el.textContent);
+        el.textContent = REG;
+        break;
+      }
       if (reg.querySelector('.hm-ncnp')) return;
       var m = document.createElement('span');
       m.className = 'hm-ncnp';
