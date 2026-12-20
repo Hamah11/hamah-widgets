@@ -1444,6 +1444,10 @@ x.send();
       B + '.hg-reg{display:block!;position:relative!;padding-inline-start:50px!}',
       B + '.hg-reg>*:not(.hm-ncnp){display:inline!}',
       B + '.hm-ncnp{display:block!;position:absolute!;inset-inline-start:16px!;top:50%!;transform:translateY(-50%)!;width:22px!;height:30px!;background:url(' + base + 'img/site/ncnp-mark.png) center/contain no-repeat!}',
+      /* زر «كيف تتحقق؟» بلا خلفية عند المرور أو اللمس، مثل المركز الوطني (القالب يلوّن الأزرار) */
+      B + '.hg-btn,' + B + '.hg-btn:hover,' + B + '.hg-btn:focus,' + B + '.hg-btn:active{background:none!;background-color:transparent!;color:#1B8354!;box-shadow:none!;border:0!}',
+      B + '.hg-btn:hover span,' + B + '.hg-btn:focus span,' + B + '.hg-btn:active span{color:#1B8354!}',
+      B + '.hg-btn:focus-visible{outline:2px solid #1B8354!;outline-offset:2px!}',
       /* خط المركز وأحجامه بعد تحميل الخط فقط */
       P + ',' + P + '*:not(i){font-family:"IBM Plex Sans Arabic",system-ui,sans-serif!}',
       P + '.hg-title{font-size:14px!;font-weight:500!;line-height:20px!}',
