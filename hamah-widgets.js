@@ -1432,9 +1432,11 @@ x.send();
     var base = me.replace(/hamah-widgets\.js(\?.*)?$/, '');
     /* خط مصغّر (17KB للوزن: الحروف العربية والأرقام والعلامات في ملف واحد، pyftsubset من خط IBM الرسمي، OFL).
        font-display:block = لا يظهر الخط القديم؛ النص ينتظر الخط حتى 3 ثوانٍ كحد أقصى من المتصفح نفسه. */
+    /* نفس العنوان المكتوب في «كود Css الخاص» (HM-PLEX-HEAD) حتى لا يُنزَّل الخط مرتين */
+    var FONTS = 'https://cdn.jsdelivr.net/gh/Hamah11/hamah-widgets@03e9953c76197a9d268715bf46292f40ca2c921d/fonts/plex-sub/';
     var ff = '';
     [400, 500, 600].forEach(function (w) {
-      ff += '@font-face{font-family:"IBM Plex Sans Arabic";font-style:normal;font-weight:' + w + ';font-display:block;src:url(' + base + 'fonts/plex-sub/plex-' + w + '.woff2) format("woff2")}';
+      ff += '@font-face{font-family:"IBM Plex Sans Arabic";font-style:normal;font-weight:' + w + ';font-display:block;src:url(' + FONTS + 'plex-' + w + '.woff2) format("woff2")}';
     });
     var B = 'html body .hg-bar ', P = 'html.hm-plex body .hg-bar ';
     var css = ff + [
@@ -1443,11 +1445,6 @@ x.send();
       B + '.hg-reg>*:not(.hm-ncnp){display:inline!}',
       B + '.hg-reg>a{margin-inline-start:6px!}',
       B + '.hm-ncnp{display:block!;position:absolute!;inset-inline-start:16px!;top:50%!;transform:translateY(-50%)!;width:22px!;height:30px!;background:url(' + base + 'img/site/ncnp-mark.svg) center/contain no-repeat!}',
-      /* أيقونتا الصندوقين بخط رفيع مثل شريط سدايا (Hugeicons المجانية، MIT): مشبك ثم قفل */
-      B + '.hg-ic.hm-ic i{display:none!}',
-      B + '.hg-ic.hm-ic{background:center/24px 24px no-repeat!}',
-      B + '.hg-ic.hm-ic-link{background-image:url(' + base + 'img/site/ic-link.svg)!}',
-      B + '.hg-ic.hm-ic-lock{background-image:url(' + base + 'img/site/ic-lock.svg)!}',
       /* زر «كيف تتحقق؟» بلا خلفية عند المرور أو اللمس، مثل المركز الوطني (القالب يلوّن الأزرار) */
       B + '.hg-btn,' + B + '.hg-btn:hover,' + B + '.hg-btn:focus,' + B + '.hg-btn:active{background:none!;background-color:transparent!;color:#1B8354!;box-shadow:none!;border:0!}',
       B + '.hg-btn:hover span,' + B + '.hg-btn:focus span,' + B + '.hg-btn:active span{color:#1B8354!}',
@@ -1489,10 +1486,6 @@ x.send();
         el.textContent = REG;
         break;
       }
-      [].forEach.call(document.querySelectorAll('.hg-bar .hg-box'), function (bx) {
-        var ic = bx.querySelector('.hg-ic'); if (!ic || ic.classList.contains('hm-ic')) return;
-        ic.classList.add('hm-ic', /HTTPS/.test(bx.textContent) ? 'hm-ic-lock' : 'hm-ic-link');
-      });
       if (reg.querySelector('.hm-ncnp')) return;
       var m = document.createElement('span');
       m.className = 'hm-ncnp';
