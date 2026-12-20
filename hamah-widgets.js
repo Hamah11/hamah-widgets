@@ -1417,3 +1417,66 @@ x.send();
     (document.head || document.documentElement).appendChild(s);
   } catch (e) { /* لا شيء */ }
 })();
+
+/* HM-NCNP-BAR 2026-12-20 (معتمد من عبدالله 21:56، ملف 324، مراجعة Fable): الشريط الرسمي والنافذة بخط المركز الوطني
+   (IBM Plex Sans Arabic، ملفات woff2 في fonts/plex، رخصة OFL) وبأحجامه وسماكاته، ورمز المركز في أول سطر التسجيل.
+   الخط يُطبّق فقط بعد تحميله (الصنف hm-plex)؛ قبله يبقى الشريط كما كان. لا يعمل في الدفع والدخول. للإيقاف: ON = false */
+(function () {
+  var ON = true;
+  try {
+    var path = location.pathname.replace(/^\/(ar|en)(?=\/|$)/, '') || '/';
+    if (!ON || /^\/(checkout|payment|auth)(\/|$)/.test(path) || document.getElementById('hm-ncnp-bar')) return;
+    var me = document.currentScript && document.currentScript.src;
+    if (!me) { var sc = document.querySelector('script[src*="hamah-widgets.js"]'); me = sc && sc.src; }
+    if (!me || me.indexOf('hamah-widgets.js') < 0) return;
+    var base = me.replace(/hamah-widgets\.js(\?.*)?$/, '');
+    var AR = 'U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC';
+    var LA = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+    var ff = '';
+    [400, 500, 600].forEach(function (w) {
+      [['arabic', AR], ['latin', LA]].forEach(function (s) {
+        ff += '@font-face{font-family:"IBM Plex Sans Arabic";font-style:normal;font-weight:' + w + ';font-display:swap;src:url(' + base + 'fonts/plex/ibm-plex-sans-arabic-' + s[0] + '-' + w + '-normal.woff2) format("woff2");unicode-range:' + s[1] + '}';
+      });
+    });
+    var B = 'html body .hg-bar ', P = 'html.hm-plex body .hg-bar ';
+    var css = ff + [
+      /* رمز المركز: لا يعتمد على الخط */
+      B + '.hg-reg{display:block!;position:relative!;padding-inline-start:50px!}',
+      B + '.hg-reg>*:not(.hm-ncnp){display:inline!}',
+      B + '.hm-ncnp{display:block!;position:absolute!;inset-inline-start:16px!;top:50%!;transform:translateY(-50%)!;width:22px!;height:30px!;background:url(' + base + 'img/site/ncnp-mark.png) center/contain no-repeat!}',
+      /* خط المركز وأحجامه بعد تحميل الخط فقط */
+      P + ',' + P + '*:not(i){font-family:"IBM Plex Sans Arabic",system-ui,sans-serif!}',
+      P + '.hg-title{font-size:14px!;font-weight:500!;line-height:20px!}',
+      P + '.hg-btn,' + P + '.hg-btn span{font-size:14px!;font-weight:400!;line-height:20px!}',
+      P + 'h4,' + P + 'h4 span{font-size:16px!;font-weight:600!;line-height:24px!}',
+      P + '.hg-box p{font-size:14px!;font-weight:400!;line-height:21px!}',
+      P + '.hg-reg,' + P + '.hg-reg *{font-size:14px!;font-weight:400!;line-height:24px!}',
+      /* الجوال سطر واحد: العبارة والزر بحجم واحد. 22.4 = عرض العبارة القصيرة + الزر بخط 1px */
+      '@media (max-width:768.9px){' + P + '.hg-title,' + P + '.hg-btn span{font-size:min(14px,calc((100vw - 90px)/22.4))!}}',
+      '@supports (width:1cqi){@media (max-width:768.9px){' + P + '.hg-title,' + P + '.hg-btn span{font-size:min(14px,calc((100cqi - 90px)/22.4))!}}}'
+    ].join('\n').replace(/!(?=[;}])/g, '!important');
+    var st = document.createElement('style');
+    st.id = 'hm-ncnp-bar';
+    st.textContent = css;
+    (document.head || document.documentElement).appendChild(st);
+    if (document.fonts && document.fonts.load) {
+      Promise.all([
+        document.fonts.load('500 14px "IBM Plex Sans Arabic"', 'موقع'),
+        document.fonts.load('400 14px "IBM Plex Sans Arabic"', 'كيف'),
+        document.fonts.load('600 16px "IBM Plex Sans Arabic"', 'روابط')
+      ]).then(function (r) {
+        if (r.every(function (x) { return x && x.length; })) document.documentElement.classList.add('hm-plex');
+      }, function () { /* يبقى الخط الحالي */ });
+    }
+    var n = 0;
+    (function wait() {
+      var reg = document.querySelector('.hg-bar .hg-reg');
+      if (!reg) { if (n++ < 200) setTimeout(wait, 50); return; }
+      if (reg.querySelector('.hm-ncnp')) return;
+      var m = document.createElement('span');
+      m.className = 'hm-ncnp';
+      m.setAttribute('aria-hidden', 'true');
+      reg.insertBefore(m, reg.firstChild);
+    })();
+  } catch (e) { /* لا يوقف المتجر */ }
+})();
