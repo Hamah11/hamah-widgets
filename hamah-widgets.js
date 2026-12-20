@@ -1445,6 +1445,11 @@ x.send();
       B + '.hg-reg>*:not(.hm-ncnp){display:inline!}',
       B + '.hg-reg>a{margin-inline-start:6px!}',
       B + '.hm-ncnp{display:block!;position:absolute!;inset-inline-start:16px!;top:50%!;transform:translateY(-50%)!;width:22px!;height:30px!;background:url(' + base + 'img/site/ncnp-mark.svg) center/contain no-repeat!}',
+      /* أيقونتا الصندوقين بخط رفيع مثل شريط سدايا (Hugeicons المجانية، MIT): مشبك ثم قفل */
+      B + '.hg-ic.hm-ic i{display:none!}',
+      B + '.hg-ic.hm-ic{background:center/24px 24px no-repeat!}',
+      B + '.hg-ic.hm-ic-link{background-image:url(' + base + 'img/site/ic-link.svg)!}',
+      B + '.hg-ic.hm-ic-lock{background-image:url(' + base + 'img/site/ic-lock.svg)!}',
       /* زر «كيف تتحقق؟» بلا خلفية عند المرور أو اللمس، مثل المركز الوطني (القالب يلوّن الأزرار) */
       B + '.hg-btn,' + B + '.hg-btn:hover,' + B + '.hg-btn:focus,' + B + '.hg-btn:active{background:none!;background-color:transparent!;color:#1B8354!;box-shadow:none!;border:0!}',
       B + '.hg-btn:hover span,' + B + '.hg-btn:focus span,' + B + '.hg-btn:active span{color:#1B8354!}',
@@ -1486,6 +1491,10 @@ x.send();
         el.textContent = REG;
         break;
       }
+      [].forEach.call(document.querySelectorAll('.hg-bar .hg-box'), function (bx) {
+        var ic = bx.querySelector('.hg-ic'); if (!ic || ic.classList.contains('hm-ic')) return;
+        ic.classList.add('hm-ic', /HTTPS/.test(bx.textContent) ? 'hm-ic-lock' : 'hm-ic-link');
+      });
       if (reg.querySelector('.hm-ncnp')) return;
       var m = document.createElement('span');
       m.className = 'hm-ncnp';
