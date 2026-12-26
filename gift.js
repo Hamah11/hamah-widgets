@@ -1111,7 +1111,14 @@
   function pageSlug() {
     var m = location.pathname.match(/^\/products\/([^\/?#]+)\/?$/);
     if (!m) return '';
-    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+    var s = m[1];
+    /* HM-UUID-SLUG: رابط الإعلان برقم المشروع الطويل: خذ الاسم المختصر من canonical */
+    if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s)) {
+      var c = document.querySelector('link[rel="canonical"]');
+      var k = c && (c.getAttribute('href') || '').match(/\/products\/([^\/?#]+)/);
+      if (k) s = k[1];
+    }
+    try { return decodeURIComponent(s); } catch (e) { return s; }
   }
   function productForm() { return document.querySelector('form[id^="product-form-"]'); }
 
