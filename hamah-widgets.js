@@ -1505,3 +1505,61 @@ x.send();
     })();
   } catch (e) { /* لا يوقف المتجر */ }
 })();
+
+/* HM-DONATE-PREP v1: قبل «تبرع الآن» نفحص السلة.
+   1) سلة محجوزة بدفع لم يكتمل: نفك الحجز (cart.clone) بدل رسالة «لوجود عملية قائمة» التي تتكرر في الصفحات المخزنة.
+   2) بعد ضغط Apple Pay ثم إلغائه يبقى المبلغ في السلة، و«تبرع الآن» يضيفه مرة ثانية (40 تصير 80): نحذف سطر نفس المشروع أولاً.
+   غير ذلك لا يتغير شيء. أي فشل أو تأخر فوق 4 ثوانٍ: نكمل بزر الثيم الأصلي كما هو. */
+(function () {
+  try {
+    var KEY = 'hmApTap';
+    function pid(s) { return String(s || '').replace('product-form-', '').replace(/-/g, ''); }
+    function asP(x) { return (x && typeof x.then === 'function') ? x : Promise.resolve(x); }
+    document.addEventListener('click', function (e) {
+      try {
+        var t = e.target;
+        if (!t || !t.closest || !t.closest('.apple-pay, #mysr-apple-pay-button')) return;
+        var f = document.querySelector('form[id^="product-form-"]');
+        if (f) sessionStorage.setItem(KEY, pid(f.id));
+      } catch (x) {}
+    }, true);
+    function prep(formId) {
+      var C = window.zid.store.cart, p = pid(formId), tap = '';
+      try { tap = sessionStorage.getItem(KEY) || ''; } catch (x) {}
+      var work = asP(C.fetch()).then(function (r) {
+        var c = r && r.data && r.data.cart;
+        if (!c) return;
+        var res = !!c.is_reserved;
+        if (!res && tap !== p) return;
+        var s = res
+          ? asP(C.clone()).then(function () { return asP(C.fetch()); }).then(function (r2) { return r2 && r2.data && r2.data.cart; })
+          : Promise.resolve(c);
+        return s.then(function (c2) {
+          if (!c2 || c2.is_reserved) return;
+          var ps = c2.products || [];
+          for (var i = 0; i < ps.length; i++) {
+            if (pid(ps[i].product_id) === p) return asP(C.removeProduct(ps[i].id));
+          }
+        });
+      }).then(function () { try { sessionStorage.removeItem(KEY); } catch (x) {} });
+      var timer = new Promise(function (ok) { setTimeout(ok, 4000); });
+      return Promise.race([work, timer]);
+    }
+    var tries = 0;
+    function wrap() {
+      var o = window.singleProductAddToCartRedirect;
+      if (typeof o !== 'function') { if (tries++ < 40) setTimeout(wrap, 500); return; }
+      if (o.__hm || typeof Promise !== 'function' || !window.zid || !window.zid.store || !window.zid.store.cart) return;
+      var busy = false;
+      var w = function (id) {
+        if (busy) return;
+        busy = true;
+        var go = function () { busy = false; o(id); };
+        try { prep(id).then(go, go); } catch (x) { go(); }
+      };
+      w.__hm = 1;
+      window.singleProductAddToCartRedirect = w;
+    }
+    wrap();
+  } catch (e) { /* لا يوقف المتجر */ }
+})();
