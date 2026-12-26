@@ -1008,13 +1008,15 @@ x.send();
         "@context": "https://schema.org",
         "@type": "WebSite",
         "@id": "https://hamh.sa/#website",
-        "name": "جمعية هامة لخدمة الحجاج والمعتمرين",
-        "alternateName": ["جمعية هامة", "هامة لخدمة الحجاج والمعتمرين", "هامة", "hamh.sa"],
+        "name": "جمعية هامة – تبرعات",
+        "alternateName": ["جمعية هامة تبرعات", "جمعية هامة لخدمة الحجاج والمعتمرين", "جمعية هامة", "hamh.sa"],
         "url": "https://hamh.sa/",
         "inLanguage": "ar"
       });
       document.head.appendChild(s);
     }
+    var og = document.querySelector('meta[property="og:site_name"]');
+    if (og) og.setAttribute('content', 'جمعية هامة – تبرعات');
     var ss = document.querySelectorAll('script[type="application/ld+json"]');
     for (var i = 0; i < ss.length; i++) {
       var d;
