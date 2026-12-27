@@ -92,6 +92,7 @@ x.send();
       // تقييمات حقيقية فقط. مثال:
       // { name: "", stars: 5, text: "نص التقييم كما كتبه المتبرع", date: "2026-11-08" },
       { name: "أحلام", stars: 5, text: "اللهم اشف اختي وعافها وطهر جسدها وجعل هذا الصدقه في ميزان نواف ابوفيصل السلمي الي قيام الساعه", pn: 'اسق\u0650 ضيوف الرحمن', ps: 'water-pilgrims' },
+      { name: "Reem", stars: 5, text: "يارب تقبلها مني ومن ابوي واشفيه ورد ضالتي يارب واجمعني بها عاجلا غير اجل يارب اردد علي ضالتي يارب اردد علي ضالتي", pn: 'اسق\u0650 ضيوف الرحمن', ps: 'water-pilgrims' }, /* بدل نسخة إيثار التي بلا مشروع */
       { name: "مها", stars: 5, text: "عن أبو مساعد وابناءه", pn: 'ور\u0650\u0651ث مصحف\u064Bا باسمك', ps: 'mushaf' }, /* طلب 503590213 */
     ],
 
@@ -360,6 +361,7 @@ x.send();
       etharSec = document.querySelector(CFG.ethar.section);
       if (etharSec){
         var seen = {};
+        source.forEach(function(r){ seen[String(r.text).trim().replace(/\s+/g,' ')] = 1; });   /* رأي موجود في REVIEWS لا يتكرر من إيثار */
         etharSec.querySelectorAll(CFG.ethar.item).forEach(function(it){
           var nameEl = CFG.ethar.name ? it.querySelector(CFG.ethar.name) : null, textEl = CFG.ethar.text ? it.querySelector(CFG.ethar.text) : null;
           var text = (textEl ? textEl.textContent : it.textContent).trim().replace(/\s+/g,' ');
