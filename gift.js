@@ -1525,7 +1525,7 @@
           if (a.t.indexOf(String(a.v)) < 0) t.appendChild(h('span', 'hmg-amtv', a.v + ' ريال'));
           g.appendChild(t);
         });
-        var other = btn('hmg-opt hmg-amt hmg-full' + (st.custom ? ' on' : ''), 'مبلغ آخر', function () {
+        var other = btn('hmg-opt hmg-amt hmg-full' + (st.custom ? ' on' : ''), 'تبرع بما تجود به نفسك', function () {
           st.custom = true; st.amtSet = true; st.amt = 0; render(true);
           var x = ov.body.querySelector('.hmg-amtin');
           if (x) x.focus();
@@ -2651,10 +2651,13 @@
         var b = btn('hm-aj-b', a + ' ريال', function () { choose(R, a, b); });
         R.btns[a] = b; grid.appendChild(b);
       });
-      var other = btn('hm-aj-b', 'مبلغ آخر', function () {
+      var other = btn('hm-aj-b', 'تبرع بما تجود به نفسك', function () {
         R.inputRow.style.display = R.inputRow.style.display === 'none' ? 'flex' : 'none';
         if (R.inputRow.style.display === 'flex') R.input.focus();
       });
+      /* العبارة أطول من ربع السطر: المبالغ في سطر، وزر المبلغ الحر تحتها بعرض الصندوق */
+      grid.style.gridTemplateColumns = 'repeat(' + (Object.keys(R.btns).length || 1) + ',1fr)';
+      other.style.gridColumn = '1 / -1';
       grid.appendChild(other);
       /* خانة المبلغ */
       var ir = h('div'); ir.style.cssText = 'display:none;gap:8px;margin-top:8px;align-items:stretch';
@@ -2679,7 +2682,7 @@
     }
     function clearOn(R) {
       Object.keys(R.btns).forEach(function (k) { R.btns[k].classList.remove('hm-aj-on'); R.btns[k].textContent = k + ' ريال'; });
-      R.other.classList.remove('hm-aj-on'); R.other.textContent = 'مبلغ آخر';
+      R.other.classList.remove('hm-aj-on'); R.other.textContent = 'تبرع بما تجود به نفسك';
     }
     function showAdded(R, amt, srcBtn) {
       clearOn(R);
